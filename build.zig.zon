@@ -1,5 +1,5 @@
 .{
-    .name = .dvui_demo,
+    .name = .zeus,
     .fingerprint = 0x5157a5a9478a7694,
     .version = "0.0.1",
     .dependencies = .{
