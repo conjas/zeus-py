@@ -215,8 +215,8 @@ class Types:
 
         except:
 
-            def parseMesh(_a, _id, _file):
-                pass
+            def parseMesh(_a, _id, file):
+                write(file, f"install `trimesh` for 3d support\n")
 
         try:
             import matplotlib.pyplot as plt

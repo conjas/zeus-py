@@ -199,6 +199,7 @@ pub fn renderText(opts: TextOptions) Backend.GenericError!void {
         '-' => dvui.themeGet().app1.border.?,
         else => opts.color.opacity(cw.alpha),
     };
+    // const color = opts.color.opacity(cw.alpha);
     var col: Color.PMA = .fromColor(color);
 
     var start = opts.p orelse opts.rs.r.topLeft();

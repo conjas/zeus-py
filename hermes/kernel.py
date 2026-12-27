@@ -46,16 +46,17 @@ def jupyter(zeus):
         return res
 
     sh.run_cell = newr  # ty: ignore[invalid-assignment]
-    s.write(" Greetings! \n")
+    s.write("Greetings! \n")
     s.flush()
     return s.parse
 
 
 def shell():
-    import IPython
-    # import os
-    # os.environ["NO_COLOR"] = "1"  # widely respected standard
-    # os.environ["TERM"] = "dumb"
+    try:
+        import IPython
+    except Exception:
+        sys.stdout.write("Please install the ipython package\n")
+        sys.exit(1)
 
     sh = IPython.InteractiveShell()
     sh.run_cell("%load_ext autoreload")
@@ -72,14 +73,13 @@ def listener():
     import os
 
     fd = sys.stdin.fileno()
-
-    sh = shell()
     sys.path.insert(0, os.getcwd())
     sys.stdout.reconfigure(newline="\n")  # ty:ignore[unresolved-attribute]
     sys.stdout.reconfigure(encoding="utf-8")  # ty:ignore[unresolved-attribute]
     sys.stdout = _Stream.default(sys.stdout.buffer)
+    sh = shell()
     builtins.print = sys.stdout.parse
-    print("Greetings!")
+    print("Greetings!!")
 
     while True:
         try:
@@ -102,7 +102,7 @@ def listener():
         finally:
             sys.stdout.buffer.write(bytes([254]))
             sys.stdout.flush()
-            print(f"+++ done in {time.perf_counter() - t0:.1f}s +++")
+            print(f"+++ done in {time.perf_counter() - t0:.1f}s")
 
 
 def socket():

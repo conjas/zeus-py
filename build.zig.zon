@@ -1,6 +1,6 @@
 .{
     .name = .zeus,
-    .fingerprint = 0x5157a5a9478a7694,
+    .fingerprint = 0xf09e3b1afefe4406,
     .version = "0.0.1",
     .dependencies = .{
         .dvui = .{

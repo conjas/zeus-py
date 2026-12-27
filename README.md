@@ -1,1 +1,158 @@
-## Zeus -- a graphical frontend for python scripts and notebooks
+# Zeus ⚡️ - a graphical frontend for python scripts and notebooks
+
+![](./assets/3d.png)
+
+Zeus is a visualization tool for python scripts and jupyter notebooks. Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered by the zeus runtime. It is intended to for two main use cases
+1. interactive python development: run code chunks through a kernel and render the outputs, similar to Jupyter notebooks
+2. rich output panel for python programs: run regular python script and let zeus interpret the outputs 
+
+The design goal for zeus is to be non-invasive, i.e. the python code does not need specific decorators or packages to produce rich output. Instead, the built-in `print` function is rewired, [see here](./hermes/kernel.py). 
+
+## Demo 
+
+Zeus supports the following output modalities: 
+- text
+- images
+- tables 
+- arrays
+- video
+- 3d mesh/gltf data
+- dynamic tables with plots
+
+## Usage 
+
+
+### Kernel behind tcp listener
+
+```bash
+zeus [--uv] [--stdout] [--port PORT]
+```
+Act like a Jupyter server. Start a python kernel behind a TCP listener on port `PORT` (default 3213). Code chunks
+sent to the server are executed by the kernel and outputs are rendered by zeus. If the `--uv` option is specified, the
+python venv is resolved via the `uv run` command. Otherwise it uses the _active_ venv. If the `--stdout` flag is set the
+outputs are echoed to stdout instead of rendered. In order for this to work, you will need at the `ipython` package in
+your venv. 
+
+
+### From inside Jupyter notebooks
+Add the following code as the first cell in your Jupyter notebook with !!ZEUS!! replaced by the location where you installed the
+zeus binary.
+
+```python
+import sys
+import subprocess
+from io import BytesIO
+old_argv = sys.argv
+zeus = !!ZEUS!!
+payload = subprocess.run([zeus,"--emit"],capture_output=True).stdout
+reader = BytesIO(payload)
+n = int.from_bytes(reader.read(8),"little")
+code = reader.read(n).decode()
+old_stdin = sys.stdin
+try:
+    sys.stdin = reader
+    sys.stdin.buffer = reader
+    sys.argv = [sys.argv[0], "--jupyter", "--zeus", zeus]
+    exec(code)
+except SystemExit as e:
+    if e.code not in (None, 0):
+        raise
+finally:
+    sys.stdin = old_stdin
+    sys.argv = old_argv
+    p = sys._parser  
+```
+Then the results of the cells will be parsed by a zeus window. The `print` function still writes into the notebook file.
+The first cell exposes a function `p` which triggers parsing by zeus. 
+
+
+### As a script runner and log writer
+```bash
+zeus [--uv] [--stdout] FILE [...ARGS]
+```
+Render `FILE` with zeus. If `FILE` has a `.py` extention, the script is run by zeus and outputs are captured and rendered. `ARGS` are
+arguments passed to the script. If `FILE` has another extension, it will be interpreted as a blob. If the blob has the same byte encoding
+as zeus, the ouputs can be rendered.
+
+Example usage
+```bash
+zeus examples/ex.py
+```
+(run the script and render the outputs, use e.g. the script from the repo)
+
+```bash
+zeus --stdout script.py --lr 0.01 --hdim 32 > logs.blob
+zeus logs.blob 
+```
+(first run the script and record the output bytes to the file `logs.blob`, then replay the logs with zeus)
+
+
+<!-- ### Package python modules into zipfiles -->
+
+<!-- ```bash -->
+<!-- zeus --package --dir DIR [--main MAIN] -->
+<!-- ``` -->
+<!-- Package the python module in directory `DIR` into a zip format (comes out via stdout). `--main` specifies the -->
+<!-- main entry point for the module. If not specified, use `DIR/__main__.py`. --> 
+
+### Window controls
+
+```
+?           -- help menu
+q           -- quit application
+v           -- switch between vertical and horizontal layout
+k           -- kill python kernel + restart
+r           -- reset the memory of arena
+l           -- lock the output output pane
+e           -- interrupt python interpreter (SIGINT)
+w           -- toggle selection widgets
+s           -- toggle stdout pane
+t           -- focus stdout pane
+mousewheel  -- zoom images
+escape      -- quit application
+```
+
+## Installation
+
+### Prebuilt binaries 
+
+1. Download the binary archive from the tagged release for your system.
+2. Unpack (contains a single executable file).
+3. Give the file execution rights. Done.  
+
+### Building form source 
+
+Dependencies:
+- `zig` version 0.16.0  
+
+On Linux you will need the following X11 development packages for dynamic linking:
+- `libfreetype`
+- `libx11`
+- `libxext`
+- `libxfixes`
+- `libxrandr`
+- `libgl`
+- `libegl`
+
+These can be installed on Ubuntu via 
+```bash
+sudo apt install -y libfreetype6-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev libgl-dev libegl-dev
+```
+See also the nix flake `flake.nix` which contains a devshell with all dependencies. 
+
+After the dependencies are set up run the steps
+1. Clone the repo and `cd` into it.
+2. Running `zig build`  should produce the binary at `zig-out/bin/zeus`.
+
+
+## Design 
+
+- Zeus
+- Hermes 
+
+## Vendored Components 
+
+- custom tweaks of dvui library
+- gltf viewer [here](./src/view.c)
+- cgltf [here](./src/cgltf.h)
+- the JetBrains Mono font []

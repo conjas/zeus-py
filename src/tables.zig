@@ -114,13 +114,17 @@ pub fn table(inp: Inputs) void {
         .array => |a| {
             if (a.data.len > 0) {
                 var buf: [100]u8 = undefined;
-                for (0..visible_cols) |i| dvui.gridHeading(@src(), grid, i + 1, std.fmt.bufPrint(&buf, "{d}", .{i + start_col_idx}) catch unreachable, .fixed, cell_opts_higlight);
+                for (0..visible_cols) |i| {
+                    dvui.gridHeading(@src(), grid, i + 1, std.fmt.bufPrint(&buf, "{d}", .{i + start_col_idx}) catch unreachable, .fixed, cell_opts_higlight);
+                }
+                // this bounds check appears to cause major performance issues
+                // for (start_row_idx..@max(start_row_idx + visible_rows, shape[0])) |row| {
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
                     var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = blue }));
                     defer c.deinit();
                     dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
                 }
-                for (start_row_idx..@max(start_row_idx + visible_rows, shape[0])) |row| {
+                for (start_row_idx..start_row_idx + visible_rows) |row| {
                     for (start_col_idx..start_col_idx + visible_cols) |col| {
                         const idx = shape[1] * row + col;
                         if (idx < a.data.len) {
@@ -138,15 +142,19 @@ pub fn table(inp: Inputs) void {
                 // std.log.debug("numbers {} {} {}", .{start_col_idx , visible_cols, shape[1]});
                 if (start_col_idx >= shape[1]) start_col_idx = 0;
                 if (start_row_idx >= shape[0]) start_row_idx = 0;
-                for (start_col_idx..@min(start_col_idx + visible_cols, shape[1])) |i| dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.head[i], .fixed, cell_opts_higlight);
+                for (start_col_idx..start_col_idx + visible_cols) |i| {
+                    dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.head[i], .fixed, cell_opts_higlight);
+                }
 
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
-                    var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = blue }));
+                    var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(
+                        .colRow(0, row),
+                    ).override(.{ .color_fill = blue }));
                     defer c.deinit();
                     dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
                 }
 
-                for (start_row_idx..@max(start_row_idx + visible_rows, shape[1])) |row| {
+                for (start_row_idx..start_row_idx + visible_rows) |row| {
                     for (start_col_idx..start_col_idx + visible_cols) |col| {
                         const idx = shape[1] * row + col;
                         if (idx < a.body.len) {
@@ -164,7 +172,7 @@ pub fn table(inp: Inputs) void {
                 // std.log.debug("numbers {} {} {}", .{start_col_idx , visible_cols, shape[1]});
                 if (start_col_idx >= shape[1]) start_col_idx = 0;
                 if (start_row_idx >= shape[0]) start_row_idx = 0;
-                for (start_col_idx..@min(start_col_idx + visible_cols, shape[1])) |i| dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.title[i], .fixed, cell_opts_higlight);
+                for (start_col_idx..start_col_idx + visible_cols) |i| dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.title[i], .fixed, cell_opts_higlight);
                 var drawn = false;
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
                     var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = blue }));

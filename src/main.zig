@@ -2,10 +2,10 @@ const std = @import("std");
 const app = @import("app.zig").app;
 const Python = @import("python.zig").Python;
 
+const str = []const u8;
 pub const Vars = union(enum) {
     listen: struct { port: u16 },
     script: struct { file: str },
-    // package: struct { dir: str, main: ?str },
     blob: struct { file: str },
     stdin,
     package,
@@ -13,44 +13,21 @@ pub const Vars = union(enum) {
 };
 
 pub const Default = struct {
-    uv: bool = true,
     args: []const str = &.{""},
     stdout: bool = false,
+    debug: bool = false,
+    uv: bool = false,
 };
 
 pub fn main(init: std.process.Init) !void {
     const raw_args = try init.minimal.args.toSlice(init.gpa);
     defer init.gpa.free(raw_args);
-    var p: Parser = .init(init);
-    defer p.deinit();
+    var p: Parser = .{};
     const v: Vars = if (raw_args.len < 2)
         .{ .listen = .{ .port = 3213 } }
     else
-        p.parse(raw_args) catch {
-            const err: std.Io.File = .stderr();
-            try err.writeStreamingAll(init.io,
-                \\ Usage
-                \\ zeus [--port] [PORT] 
-                \\ run shell inside zeus and listen for inputs over TCP at PORT
-                \\ Flags
-                \\ --port    port to use for TCP listener
-                \\
-                \\ zeus FILE [...ARGS]
-                \\ FILE is a file on disk that is evaluated by zeus. If FILE has a .py extension
-                \\ zeus will run the file in a python shell with stdout connected to the zig python parser
-                \\ and displayed by the GUI
-                \\ Flags
-                \\ ...ARGS   arguments to be passed to the script 
-                \\ --stoudt  echo script outputs to stdout instead of GUI capture
-                \\
-                \\ zeus --package --dir DIR [...ARGS] 
-                \\ package a python source directory into a .pyz zipped format 
-                \\ Flags
-                \\ --dir DIR 
-            );
-            std.process.exit(1);
-        };
-    std.log.debug("v {any}", .{v});
+        p.parse(raw_args) catch std.process.fatal(msg, .{});
+
     var mem: Python = try .init(v, p.s, init.arena, init.io);
     defer mem.deinit();
     if (p.s.stdout or v == .package) return;
@@ -58,69 +35,88 @@ pub fn main(init: std.process.Init) !void {
     try app(init.io, init.gpa, &mem);
 }
 
-const str = []const u8;
 const Parser = struct {
-    h: std.StringHashMap([]const u8),
     s: Default = .{},
 
-    fn init(in: std.process.Init) Parser {
-        return .{ .h = .init(in.gpa) };
-    }
+    const E = error{ UnkownArgs, Help };
 
     fn parse(self: *Parser, raw_args: []const str) !Vars {
         var i: usize = 1;
-        for (raw_args) |a| std.log.debug("arg: {s}", .{a});
         while (i < raw_args.len) : (i += 1) {
             const a = raw_args[i];
-            std.log.debug("a {s}", .{a});
-            if (std.mem.eql(u8, a, "--")) {
-                self.s.args = raw_args[i + 1 ..];
-                break;
-            } else if (std.mem.eql(u8, a, "--stdout")) {
-                self.s.stdout = true;
-            } else if (std.mem.eql(u8, a, "--stdin")) {
-                return .stdin;
-            } else if (std.mem.eql(u8, a, "--emit")) {
-                return .emit;
-            } else if (std.mem.eql(u8, a, "--package")) {
-                self.s.args = raw_args[i + 1 ..];
-                return .package;
-            }
-            if (std.mem.startsWith(u8, a, "--")) {
-                if (i + 1 < raw_args.len) {
-                    const b = raw_args[i + 1];
-                    if (b[0] != '-') {
-                        i += 1;
-                        try self.h.put(std.mem.trim(u8, a, "-"), b);
+            // std.log.debug("a {s}", .{a});
+            if (a[0] == '-') {
+                if (std.mem.eql(u8, a, "--stdout")) {
+                    self.s.stdout = true;
+                } else if (std.mem.eql(u8, a, "--uv")) {
+                    self.s.uv = true;
+                } else if (std.mem.eql(u8, a, "--no-uv")) {
+                    self.s.uv = false;
+                } else if (std.mem.eql(u8, a, "--debug")) {
+                    self.s.debug = true;
+                } else if (std.mem.eql(u8, a, "--help")) {
+                    return E.Help;
+                } else if (std.mem.eql(u8, a, "-h")) {
+                    return E.UnkownArgs;
+                } else if (std.mem.eql(u8, a, "--port")) {
+                    if (i + 1 < raw_args.len) {
+                        return .{ .listen = .{ .port = try std.fmt.parseInt(u16, raw_args[i + 1], 10) } };
+                    } else return E.UnkownArgs;
+                    self.s.stdout = true;
+                } else if (std.mem.eql(u8, a, "--stdin")) {
+                    return .stdin;
+                } else if (std.mem.eql(u8, a, "--emit")) {
+                    return .emit;
+                } else if (std.mem.eql(u8, a, "--package")) {
+                    if (i + 1 < raw_args.len) {
+                        self.s.args = raw_args[i + 1 ..];
                     }
-                } else try self.h.put(std.mem.trim(u8, a, "-"), "na");
+                    return .package;
+                } else return E.UnkownArgs;
             } else {
                 if (std.mem.endsWith(u8, a, ".py")) {
-                    self.s.args = raw_args[i + 1 ..];
+                    if (i + 1 < raw_args.len) {
+                        self.s.args = raw_args[i + 1 ..];
+                    }
                     return .{ .script = .{ .file = a } };
                 } else {
                     return .{ .blob = .{ .file = a } };
-                    // try self.h.put("blob", a);
                 }
             }
         }
-        return self.emit();
-    }
-
-    fn emit(self: Parser) !Vars {
-        if (self.h.get(".py")) |x| {
-            return .{ .script = .{ .file = x } };
-        } else if (self.h.get("blob")) |x| {
-            return .{ .blob = .{ .file = x } };
-        } else if (self.h.contains("package")) {
-            return .package;
-            // return .{ .package = .{ .dir = self.h.get("dir") orelse "src", .main = self.h.get("main") } };
-        } else {
-            return .{ .listen = .{ .port = try std.fmt.parseInt(u16, self.h.get("port") orelse "3213", 10) } };
-        }
-    }
-
-    fn deinit(self: *Parser) void {
-        self.h.deinit();
+        return .{ .listen = .{ .port = 3213 } };
     }
 };
+
+const msg =
+    \\ =Usage
+    \\
+    \\ ==Python kernel
+    \\ zeus [--uv] [--stdout] [--port PORT]
+    \\ Act like a Jupyter server. Start a python kernel behind a TCP listener on port PORT (default 3213).
+    \\ Code chunks sent to the server are executed by the kernel and outputs are rendered by zeus.
+    \\ If the --uv option is specified, the python venv is resolved via the uv run command.
+    \\ Otherwise it uses the active venv. If the --stdout flag is set the outputs are echoed to stdout instead of rendered.
+    \\ In order for this to work, you will need at the ipython package in your venv.
+    \\
+    \\ ==Script runner
+    \\ zeus [--uv] [--stdout] FILE [...ARGS]
+    \\ Render `FILE` with zeus. If `FILE` has a `.py` extention, the script is run by zeus and outputs are captured and rendered. `ARGS` are
+    \\ arguments passed to the script. If `FILE` has another extension, it will be interpreted as a blob. If the blob has the same byte encoding
+    \\ as zeus, the ouputs can be rendered.
+    \\
+    \\ ===Example
+    \\
+    \\ zeus examples/ex.py
+    \\
+    \\ (run the script and render the outputs, use e.g. the script from the repo)
+    \\
+    \\ zeus --stdout script.py --lr 0.01 --hdim 32 > logs.blob
+    \\ zeus logs.blob 
+    \\
+    \\ (first run the script and record the output bytes to the file `logs.blob`, then replay the logs with zeus)
+    \\
+    \\ ==Package python modules
+    \\ zeus --package --dir DIR [--main MAIN] 
+    \\ package a python source directory into a .pyz zipped format 
+;

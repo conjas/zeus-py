@@ -141,6 +141,7 @@ pub const Python = struct {
 
     fn populate_file() !void {
         const s = defaults;
+        const msg = "Could not start python process. Pass --uv if you want uv to resolve venv, or activate venv by hand.";
         file = switch (variant) {
             .stdin => std.Io.File.stdin().reader(io, &stdout_buf),
             .blob => |l| blk: {
@@ -148,22 +149,35 @@ pub const Python = struct {
                 break :blk f.reader(io, &stdout_buf);
             },
             .listen => |l| blk: {
-                var args_storage = [_][]const u8{ "python", "-u", "-c", import, "--listen" };
-                var args: [][]const u8 = &args_storage;
-                if (s.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
-                child = try std.process.spawn(io, .{
-                    .argv = args,
-                    .stdin = .pipe,
-                    .stdout = if (defaults.stdout) .inherit else .pipe,
-                    // .environ_map = .
-                });
-                stdin = child.stdin.?.writer(io, &.{});
-                try stdin.interface.writeInt(u64, hermes.len, .little);
-                try stdin.interface.writeAll(hermes);
-                try stdin.interface.flush();
+                if (s.debug) {
+                    child = try std.process.spawn(io, .{
+                        .argv = &.{ "uv", "run", "python", "-u", "-m", "hermes", "--listen" },
+                        .stdin = .pipe,
+                        .stdout = if (defaults.stdout) .inherit else .pipe,
+                    });
+                    stdin = child.stdin.?.writer(io, &.{});
+                } else {
+                    var args_storage = [_][]const u8{ "python", "-u", "-c", import, "--listen" };
+                    var args: [][]const u8 = &args_storage;
+                    if (s.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
+                    child = std.process.spawn(io, .{
+                        .argv = args,
+                        .stdin = .pipe,
+                        .stdout = if (defaults.stdout) .inherit else .pipe,
+                    }) catch {
+                        std.process.fatal(msg, .{});
+                    };
+                    stdin = child.stdin.?.writer(io, &.{});
+                    try stdin.interface.writeInt(u64, hermes.len, .little);
+                    try stdin.interface.writeAll(hermes);
+                    try stdin.interface.flush();
+                }
                 pthread = io.async(listen, .{ io, &stdin.interface, l.port });
-                if (defaults.stdout) break :blk undefined;
-                break :blk child.stdout.?.reader(io, &stdout_buf);
+                if (defaults.stdout) {
+                    std.process.exit((try child.wait(io)).exited);
+                } else {
+                    break :blk child.stdout.?.reader(io, &stdout_buf);
+                }
             },
             .script => |l| blk: {
                 var args = try std.mem.concat(allocator, []const u8, &.{
@@ -172,17 +186,22 @@ pub const Python = struct {
                 });
                 if (s.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
                 for (s.args) |a| std.log.debug("args {s}", .{a});
-                child = try std.process.spawn(io, .{
+                child = std.process.spawn(io, .{
                     .argv = args,
                     .stdin = .pipe,
                     .stdout = if (s.stdout) .inherit else .pipe,
-                });
+                }) catch {
+                    std.process.fatal(msg, .{});
+                };
                 stdin = child.stdin.?.writer(io, &.{});
                 try stdin.interface.writeInt(u64, hermes.len, .little);
                 try stdin.interface.writeAll(hermes);
                 try stdin.interface.flush();
-                if (defaults.stdout) break :blk undefined;
-                break :blk child.stdout.?.reader(io, &stdout_buf);
+                if (defaults.stdout) {
+                    std.process.exit((try child.wait(io)).exited);
+                } else {
+                    break :blk child.stdout.?.reader(io, &stdout_buf);
+                }
             },
             .package => {
                 var args_storage = [_][]const u8{

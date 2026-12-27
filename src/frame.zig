@@ -26,16 +26,19 @@ pub fn dvui_frame(mem: *Memory) bool {
         const tl = dvui.textLayout(@src(), .{}, .{});
         defer tl.deinit();
         tl.addText(
-            \\ Controls 
-            \\ ? -- this menu
-            \\ v -- switch between vertical and horizontal layout
-            \\ k -- kill the kernel + restart
-            \\ r -- reset the memory of the arena
-            \\ d -- open debug window
-            \\ l -- lock the output type
-            \\ e -- interrupt python interpreter
-            \\ w -- toggle selection widget
-            \\ s -- toggle stdout
+            \\ =Controls 
+            \\ ?           -- this menu
+            \\ q           -- quit application
+            \\ v           -- switch between vertical and horizontal layout
+            \\ k           -- kill python kernel + restart
+            \\ r           -- reset the memory of arena
+            \\ l           -- lock the output output pane
+            \\ e           -- interrupt python interpreter (SIGINT)
+            \\ w           -- toggle selection widgets
+            \\ s           -- toggle stdout pane
+            \\ t           -- focus stdout pane
+            \\ mousewheel  -- zoom images
+            \\ escape      -- quit application
         , .{ .font = dvui.themeGet().font_body.larger(3) });
     }
     {

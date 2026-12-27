@@ -145,7 +145,7 @@ pub const Video = struct {
     pub fn line(self: *const Video, plt: *dvui.PlotWidget, loc: f64) void {
         var s2 = plt.line();
         defer s2.deinit();
-        s2.point(loc, 0);
+        s2.point(loc, self.miny);
         s2.point(loc, self.maxy);
         s2.stroke(1, dvui.themeGet().app1.border.?);
     }
