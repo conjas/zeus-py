@@ -12,7 +12,7 @@ pub fn listen(io: std.Io, in: *std.Io.Writer, port: u16) void {
 
     var stream_buf: [4096]u8 = undefined;
     while (true) {
-        std.debug.print("waiting for msg \n", .{});
+        std.log.debug("waiting for msg \n", .{});
         const client = server.accept(io) catch break;
         defer client.close(io);
         var reader = client.reader(io, &stream_buf);

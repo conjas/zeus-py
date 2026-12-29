@@ -44,7 +44,7 @@ pub const dark = dark: {
 
         .font_body = .find(.{ .family = "JetBrains" }),
         .font_heading = .find(.{ .family = "JetBrains" }),
-        .font_title = .find(.{ .family = "JetBrains", .size = dvui.Font.DefaultSize + 2, .weight = .bold }),
+        .font_title = .find(.{ .family = "JetBrains", .size = dvui.Font.DefaultSize + 2 }),
         .font_mono = .find(.{ .family = "JetBrains" }),
 
         .focus = accent.lighten(-30),

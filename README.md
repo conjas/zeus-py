@@ -6,9 +6,12 @@ Zeus is a visualization tool for python scripts and jupyter notebooks. Instead o
 1. interactive python development: run code chunks through a kernel and render the outputs, similar to Jupyter notebooks
 2. rich output panel for python programs: run regular python script and let zeus interpret the outputs 
 
-The design goal for zeus is to be non-invasive, i.e. the python code does not need specific decorators or packages to produce rich output. Instead, the built-in `print` function is rewired, [see here](./hermes/kernel.py). 
 
 ## Demo 
+
+The demo shows how zeus can be used as to render the outputs of a python kernel, that reads code chunks over tcp.
+
+
 
 Zeus supports the following output modalities: 
 - text
@@ -27,10 +30,7 @@ Zeus supports the following output modalities:
 ```bash
 zeus [--uv] [--stdout] [--port PORT]
 ```
-Act like a Jupyter server. Start a python kernel behind a TCP listener on port `PORT` (default 3213). Code chunks
-sent to the server are executed by the kernel and outputs are rendered by zeus. If the `--uv` option is specified, the
-python venv is resolved via the `uv run` command. Otherwise it uses the _active_ venv. If the `--stdout` flag is set the
-outputs are echoed to stdout instead of rendered. In order for this to work, you will need at the `ipython` package in
+Act like a Jupyter server. Start a python kernel behind a TCP listener on port `PORT` (default 3213). Code chunks sent to the server are executed by the kernel and outputs are rendered by zeus. If the `--uv` option is specified, the python venv is resolved via the `uv run` command. Otherwise it uses the _active_ venv. If the `--stdout` flag is set the outputs are echoed to stdout instead of rendered. In order for this to work, you will need at the `ipython` package in
 your venv. 
 
 
@@ -62,17 +62,14 @@ finally:
     sys.argv = old_argv
     p = sys._parser  
 ```
-Then the results of the cells will be parsed by a zeus window. The `print` function still writes into the notebook file.
-The first cell exposes a function `p` which triggers parsing by zeus. 
+Then the results of the cells will be parsed by a zeus window. The `print` function still writes into the notebook file. The first cell exposes a function `p` which triggers parsing by zeus. 
 
 
 ### As a script runner and log writer
 ```bash
 zeus [--uv] [--stdout] FILE [...ARGS]
 ```
-Render `FILE` with zeus. If `FILE` has a `.py` extention, the script is run by zeus and outputs are captured and rendered. `ARGS` are
-arguments passed to the script. If `FILE` has another extension, it will be interpreted as a blob. If the blob has the same byte encoding
-as zeus, the ouputs can be rendered.
+Render `FILE` with zeus. If `FILE` has a `.py` extention, the script is run by zeus and outputs are captured and rendered. `ARGS` are arguments passed to the script. If `FILE` has another extension, it will be interpreted as a blob. If the blob has the same byte encoding as zeus, the ouputs can be rendered.
 
 Example usage
 ```bash
@@ -142,17 +139,24 @@ See also the nix flake `flake.nix` which contains a devshell with all dependenci
 
 After the dependencies are set up run the steps
 1. Clone the repo and `cd` into it.
-2. Running `zig build`  should produce the binary at `zig-out/bin/zeus`.
+2. Running `zig build --release=fast` should produce the binary at `zig-out/bin/zeus`.
 
 
 ## Design 
 
-- Zeus
-- Hermes 
+Zeus is designed to be non-invasive, i.e. the python code does not need specific decorators or packages to produce rich output. Instead, the built-in `print` function is rewired, [see here](./hermes/kernel.py). 
+
+The project comes in two components.
+
+- [zeus](./src): a zig/C program that handles UI and parses the outputs of python. 
+
+- [hermes](./hermes): a python package that modifies python scripts and kernels such that they produce outputs that can be parsed by zeus. 
+
+Whenever zeus is invoked, it creates a child process that runs the python process through the hermes library. Hermes modifies and instructs the python program to interact with zeus.
+
 
 ## Vendored Components 
 
-- custom tweaks of dvui library
-- gltf viewer [here](./src/view.c)
-- cgltf [here](./src/cgltf.h)
-- the JetBrains Mono font []
+- tweaked [dvui library](https://github.com/david-vanderson/dvui) 
+- [raylib gltf viewer](https://github.com/w84death/gltf-viewer)
+- [JetBrains Mono font](https://www.jetbrains.com/lp/mono/)

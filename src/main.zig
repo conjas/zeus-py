@@ -19,6 +19,10 @@ pub const Default = struct {
     uv: bool = false,
 };
 
+pub const std_options: std.Options = .{
+    .log_level = .warn,
+};
+
 pub fn main(init: std.process.Init) !void {
     const raw_args = try init.minimal.args.toSlice(init.gpa);
     defer init.gpa.free(raw_args);

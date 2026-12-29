@@ -24,7 +24,7 @@ pub fn app(io: std.Io, gpa: std.mem.Allocator, mem: *Memory) !void {
         .title = "Zeus",
     });
     defer backend.deinit();
-    backend.log_events = true;
+    // backend.log_events = true;
 
     var win = try dvui.Window.init(@src(), gpa, backend.backend(), .{
         .theme = theme.dark,

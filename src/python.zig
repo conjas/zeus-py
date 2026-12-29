@@ -104,7 +104,7 @@ const Timer = struct {
 
     fn update(self: *Timer) void {
         const ms = @as(f32, @floatFromInt(self.time.durationTo(.now(io, .real)).toMilliseconds())) / 1000;
-        b = std.fmt.bufPrint(self.buffer[0..], "+++ {d:.1}s +++", .{ms}) catch @constCast("err");
+        b = std.fmt.bufPrint(self.buffer[0..], "+++ {d:.1}s", .{ms}) catch @constCast("err");
     }
 
     fn sleep(self: *Timer) void {
@@ -268,7 +268,7 @@ pub const Python = struct {
         while (true) {
             var trigger = false;
             const c = file.interface.takeByte() catch break;
-            std.debug.print("channel : {d}\n", .{c});
+            std.log.debug("channel : {d}\n", .{c});
 
             switch (c) {
                 255 => {
@@ -290,12 +290,12 @@ pub const Python = struct {
 
             channel.consume() catch {};
             if (trigger) {
-                if (!elts.locked and self.channels.items[c] != .table) {
+                if (!elts.tab_lock and self.channels.items[c] != .table) {
                     const l = self.channels.items[c].len();
                     if (l > 0) {
-                        elts.pos = l - 1;
-                        elts.max_pos = l;
-                        elts.tabct = c;
+                        elts.channel_idx = l - 1;
+                        elts.max_idx = l;
+                        elts.tab_counter = c;
                     }
                 }
             }
@@ -330,14 +330,6 @@ pub const Python = struct {
         mutex.unlock(io);
     }
 
-    pub fn _cmd(_: *Python) []const [:0]const u8 {
-        return cmd;
-    }
-
-    pub fn _arena(_: *Python) *std.heap.ArenaAllocator {
-        return arena;
-    }
-
     pub fn _io(_: Python) std.Io {
         return io;
     }
@@ -345,7 +337,7 @@ pub const Python = struct {
     // send SIGINT to the child
     pub fn cancel(_: *Python) void {
         // TODO: Windows implementation
-        if (variant == .listen) {
+        if (variant == .listen or variant == .script) {
             if (builtin.os.tag != .windows) {
                 std.log.debug("sigint to child", .{});
                 std.posix.kill(child.id.?, .INT) catch {};

@@ -12,7 +12,15 @@ def run_cell(cell):
     sys.stderr.buffer.write(bytes([254]))
     exec(cell,globals())
     sys.stderr.buffer.write(bytes([254]))
-    print("+++ don")
+    print("+++ done",end=" ")
+    time.sleep(1)
+    print(".",end="")
+    time.sleep(1)
+    print(".",end="")
+    time.sleep(1)
+    print(".",end="")
+    time.sleep(1)
+    print(".",end="")
     time.sleep(1)
     print(".",end="")
     time.sleep(1)
@@ -25,7 +33,8 @@ def run_cell(cell):
     print(".",end="")
     time.sleep(1)
     print(".")
-    
+
+time.sleep(10)   
 run_cell("""print("Hi from the demo script")""")
 
 c = """import numpy as np
@@ -69,17 +78,11 @@ data = pd.DataFrame(
         "c": np.random.choice(["a", "b", "c"], size=N),
         "x": np.random.uniform(size=N),
         "y": np.random.normal(size=N),
-        "1": np.random.normal(size=N),
-        "2": np.random.normal(size=N),
-        "3": np.random.normal(size=N),
-        "4": np.random.normal(size=N),
     }
 )
 print("display dataframes")
 print(data)
 """)
-
-# (plot on the right of the table acts as a table scrubber)
 
 
 ## display tables with live updates
@@ -136,7 +139,6 @@ n = 3 * 30
 for i in range(n):
     q = i / 10
     R = np.hypot(X, Y)
-    # Z = np.exp(-R / 5) * np.sin(R - 12 * np.pi * q)
     Z = np.exp(np.sin(X - q) * np.cos(Y-q))
     time.sleep(1/30)
     print(X, Y, Z, f"frame {i}")

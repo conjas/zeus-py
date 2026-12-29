@@ -849,7 +849,6 @@ void keys(Info *info) {
 int show(Info *info, int x, int y, int w, int h) {
   float deltaTime = GetFrameTime();
 
-
   BeginTextureMode(info->target);
   ClearBackground((Color){0, 0, 0, 255});
   BeginMode3D(info->camera);
@@ -927,7 +926,6 @@ int show(Info *info, int x, int y, int w, int h) {
       DrawText(TextFormat("Height: %.1f", info->isometric.height), 15, 115, 10, GRAY);
     }
   }
-
 
   EndTextureMode();
 

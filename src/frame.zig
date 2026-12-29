@@ -55,7 +55,7 @@ pub fn dvui_frame(mem: *Memory) bool {
         if (elements.direction == .horizontal) {
             elements.tab_bar(mem);
         }
-        elements.outputs(mem, evts, size);
+        elements.pyWidget(mem, evts, size);
     }
     if (dvui.focusedWidgetId() != id and !plots.trigger) {
         for (evts) |*e| {
@@ -67,14 +67,14 @@ pub fn dvui_frame(mem: *Memory) bool {
                 mem.cancel();
             }
             if (e.evt == .key and e.evt.key.code == .r) {
-                elements.tabct = 0;
+                elements.tab_counter = 0;
                 mem.reset();
             }
             if (e.evt == .key and e.evt.key.code == .slash and e.evt.key.action == .down) {
                 info = !info;
             }
             if (e.evt == .key and e.evt.key.code == .t and e.evt.key.action == .down) {
-                elements.tabct = 0;
+                elements.tab_counter = 0;
             }
             if (e.evt == .key and e.evt.key.code == .right and e.evt.key.action == .down) {
                 elements.inc();
@@ -83,13 +83,13 @@ pub fn dvui_frame(mem: *Memory) bool {
                 elements.dec();
             }
             if (e.evt == .key and e.evt.key.code == .s and e.evt.key.action == .down) {
-                elements.table = !elements.table;
+                elements.stdout_flag = !elements.stdout_flag;
             }
             if (e.evt == .key and e.evt.key.code == .l and e.evt.key.action == .down) {
-                elements.locked = !elements.locked;
+                elements.tab_lock = !elements.tab_lock;
             }
             if (e.evt == .key and e.evt.key.code == .w and e.evt.key.action == .down) {
-                elements.sw = !elements.sw;
+                elements.selector_flag = !elements.selector_flag;
             }
             if (e.evt == .key and e.evt.key.code == .d and e.evt.key.action == .down) {
                 dvui.toggleDebugWindow();
@@ -103,7 +103,7 @@ pub fn dvui_frame(mem: *Memory) bool {
                 elements.reset_layout(size);
             }
             if (e.evt == .key and e.evt.key.code == .k) {
-                elements.tabct = 0;
+                elements.tab_counter = 0;
                 mem.* = .{};
                 mem.reset();
                 mem.deinit();

@@ -6,7 +6,7 @@
 #include <raylib.h>
 // #include <raymath.h>
 #include <stdint.h>
-// #include <stdio.h>
+#include <stdio.h>
 #include <stdlib.h>
 // #include <string.h>
 
@@ -116,7 +116,7 @@ typedef struct {
 // int show(Info *info, int sizex, int sizey, int height);
 int show(Info *info, int x, int y, int w, int h);
 int init(Info *info, uint8_t *bytes, uint64_t len);
-void init_data(Info *info, uint8_t *bytes, uint64_t len); 
+void init_data(Info *info, uint8_t *bytes, uint64_t len);
 void refresh_info(Info *info, int x, int y);
 void keys(Info *info);
 

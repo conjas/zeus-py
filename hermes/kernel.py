@@ -46,7 +46,7 @@ def jupyter(zeus):
         return res
 
     sh.run_cell = newr  # ty: ignore[invalid-assignment]
-    s.write("Greetings! \n")
+    s.write("Greetings!\n")
     s.flush()
     return s.parse
 
@@ -79,7 +79,7 @@ def listener():
     sys.stdout = _Stream.default(sys.stdout.buffer)
     sh = shell()
     builtins.print = sys.stdout.parse
-    print("Greetings!!")
+    print("Greetings!")
 
     while True:
         try:
