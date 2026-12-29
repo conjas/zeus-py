@@ -607,6 +607,7 @@ pub fn buildBackend(backend: Backend, test_dvui_and_app: bool, dvui_opts_in: Dvu
                 raylib_backend_mod.linkLibrary(ray.artifact("raylib"));
 
                 // This is to support variable framerate
+                raylib_translate_c.defineCMacro("GLFW_INCLUDE_NONE", "1");
                 raylib_translate_c.addIncludePath(ray.path("src/external/glfw/include/GLFW"));
                 raylib_translate_c.addIncludePath(ray.path("/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/OpenGL.framework/Versions/A/Headers/"));
 

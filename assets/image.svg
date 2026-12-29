@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 233.907 105"
+   role="img"
+   aria-labelledby="title"
+   version="1.1"
+   id="svg6"
+   sodipodi:docname="image.svg"
+   inkscape:version="1.4 (e7c3feb1, 2024-10-09)"
+   width="233.907"
+   height="105"
+   inkscape:export-filename="image.png"
+   inkscape:export-xdpi="300"
+   inkscape:export-ydpi="300"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <defs
+     id="defs6" />
+  <sodipodi:namedview
+     id="namedview6"
+     pagecolor="#dbdcf0"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="true"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="4"
+     inkscape:cx="97.125"
+     inkscape:cy="66.5"
+     inkscape:window-width="2560"
+     inkscape:window-height="1381"
+     inkscape:window-x="0"
+     inkscape:window-y="30"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg6"
+     showguides="true" />
+  <title
+     id="title">A jade-green snake winding around a gold lightning bolt</title>
+  <!-- Snake silhouette, behind the bolt -->
+  <path
+     d="m 61.570709,21.03087 c 4.374417,-4.29351 11.81092,-4.72285 17.935097,-2.5761 l 6.561622,2.5761 c 2.041398,1.43116 1.895578,3.00544 -0.437438,4.72283 l -6.124184,3.43479 C 72.94419,32.19394 65.507679,29.61783 61.570709,26.18305 Z"
+     fill="#36b58b"
+     stroke="#103c34"
+     stroke-width="1.73349"
+     stroke-linejoin="round"
+     id="path6"
+     sodipodi:nodetypes="ccccccc" />
+  <path
+     d="M 35.961385,93.86114 C 16.713964,88.70895 19.119889,77.3312 36.617546,71.32032 52.802877,65.73877 82.98634,68.31488 82.98634,53.71701 c 0,-12.02178 -25.371605,-11.59244 -41.119496,-11.1631 -19.247423,0.42936 -21.87207,-14.59785 -8.748828,-19.75003 7.873945,-3.00545 15.580727,-1.16682 25.641879,-0.73747"
+     fill="none"
+     stroke="#103c34"
+     stroke-width="10.4009"
+     stroke-linecap="round"
+     id="path1"
+     sodipodi:nodetypes="ccsccc" />
+  <path
+     d="M 36.180106,93.7538 C 16.932683,88.60162 19.119889,77.3312 36.617546,71.32032 52.802877,65.73877 82.98634,68.31488 82.98634,53.71701 c 0,-12.02178 -25.371605,-11.59244 -41.119496,-11.1631 -19.247423,0.42936 -21.87207,-14.59785 -8.748828,-19.75003 7.873945,-3.00545 17.935098,-0.8587 27.99625,-0.42937"
+     fill="none"
+     stroke="#36b58b"
+     stroke-width="6.934"
+     stroke-linecap="round"
+     id="path2"
+     sodipodi:nodetypes="ccsccc" />
+  <!-- Lightning bolt -->
+  <path
+     d="M 60.676826,5.2005699 30.055926,56.72244 H 49.740789 L 42.741726,98.79866 77.299598,44.27133 H 56.739854 L 68.988209,5.2005699 Z"
+     fill="#ffc53d"
+     stroke="#103c34"
+     stroke-width="3.89078"
+     stroke-linejoin="round"
+     id="path3"
+     sodipodi:nodetypes="cccccccc" />
+  <!-- Front coil -->
+  <path
+     d="M 37.172478,71.09334 C 47.338912,67.79023 58.196362,68.02255 67.424432,65.64347"
+     fill="none"
+     stroke="#103c34"
+     stroke-width="10.4009"
+     id="path4"
+     sodipodi:nodetypes="cc" />
+  <path
+     d="M 35.356941,71.75337 C 44.297946,68.28763 57.64349,68.07219 68.5463,65.31211"
+     fill="none"
+     stroke="#36b58b"
+     stroke-width="6.934"
+     stroke-linecap="round"
+     id="path5"
+     sodipodi:nodetypes="cc" />
+  <!-- Head and eye -->
+  <ellipse
+     cx="78.790649"
+     cy="22.757278"
+     fill="#103c34"
+     id="circle6"
+     rx="1.7497655"
+     ry="2.6339815"
+     style="stroke-width:0.536706" />
+  <path
+     style="fill:#3415a4;fill-opacity:0.375839;stroke:#ffffff;stroke-width:0.982782;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:1;paint-order:markers fill stroke"
+     d="m 78.804436,20.61468 c -0.0079,1.22438 0.04139,1.69673 0.02303,2.44203"
+     id="path7"
+     sodipodi:nodetypes="cc" />
+  <text
+     xml:space="preserve"
+     style="text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#ffffff;fill-opacity:0.99215698;stroke:none;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:0.793503;paint-order:markers fill stroke"
+     x="113"
+     y="67.5"
+     id="text8"><tspan
+       sodipodi:role="line"
+       id="tspan8"
+       x="113"
+       y="67.5"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:48px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:#ffffff;fill-opacity:0.99215698;stroke:none;stroke-opacity:0.793503">Zeus</tspan></text>
+  <text
+     xml:space="preserve"
+     style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:48px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#000000;fill-opacity:0.992157;stroke:none;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:0.793503;paint-order:markers fill stroke"
+     x="348.5"
+     y="260.5"
+     id="text9"><tspan
+       sodipodi:role="line"
+       id="tspan9"
+       x="348.5"
+       y="260.5" /></text>
+  <metadata
+     id="metadata1">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:title>A jade-green snake winding around a gold lightning bolt</dc:title>
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+</svg>

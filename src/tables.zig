@@ -170,8 +170,8 @@ pub fn table(inp: Inputs) void {
         .table => |a| {
             if (a.body.len > 0) {
                 // std.log.debug("numbers {} {} {}", .{start_col_idx , visible_cols, shape[1]});
-                if (start_col_idx >= shape[1]) start_col_idx = 0;
-                if (start_row_idx >= shape[0]) start_row_idx = 0;
+                if (start_col_idx + visible_cols >= shape[1]) start_col_idx = 0;
+                if (start_row_idx + visible_cols >= shape[0]) start_row_idx = 0;
                 for (start_col_idx..start_col_idx + visible_cols) |i| dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.title[i], .fixed, cell_opts_higlight);
                 var drawn = false;
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
@@ -180,7 +180,7 @@ pub fn table(inp: Inputs) void {
                     dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
                 }
 
-                // std.log.debug("start col idx {d} vc {d} shape {any}", .{ start_col_idx, visible_cols, shape });
+                std.log.debug("start col idx {d} vc {d} shape {any}", .{ start_col_idx, visible_cols, shape });
                 for (start_col_idx..start_col_idx + visible_cols) |col| {
                     if (col >= a.body.len) break;
                     const dat = a.body[col].items;
@@ -194,25 +194,6 @@ pub fn table(inp: Inputs) void {
                         }
                     }
                 }
-
-                //     for (start_row_idx..start_row_idx + visible_rows) |row| {
-                //         for (start_col_idx..start_col_idx + visible_cols) |col| {
-                //             const idx = shape[1] * row + col;
-                //             if (idx < a.body.len) {
-                //                 drawn = true;
-                //                 const d = a.body[idx];
-                //                 var cell = grid.bodyCell(@src(), .colRow(col + 1 - start_col_idx, row - start_row_idx), cell_opts.cellOptions(.colRow(col, row)));
-                //                 defer cell.deinit();
-                //                 dvui.label(@src(), "{d:.4}", .{d}, .{ .gravity_x = 0.5, .expand = .horizontal });
-                //             }
-                //         }
-                //         if (drawn) {
-                //             var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = dvui.Color.red.lighten(10) }));
-                //             defer c.deinit();
-                //             dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
-                //             drawn = false;
-                //         }
-                //     }
             }
         },
     }
@@ -271,7 +252,6 @@ pub fn simple_plot(column: []f32) void {
     }
 }
 
-// pub fn selector(c: Channel, cur: *usize) void {
 pub fn selector(meta: [][]u8, cur: *usize) void {
     const CellStyle = dvui.GridWidget.CellStyle;
     const local = struct {
@@ -303,8 +283,8 @@ pub fn selector(meta: [][]u8, cur: *usize) void {
         defer top_controls.deinit();
         // dvui.labelNoFmt(@src(), "Filter (contains): ", .{}, .{ .margin = dvui.TextEntryWidget.defaults.margin });
         var text = dvui.textEntry(@src(), .{}, .{ .expand = .horizontal });
+        local.filename_filter = text.getText();
         if (text.text_changed) {
-            local.filename_filter = text.getText();
             local.filtering_changed = true;
         } else {
             local.filtering_changed = false;
@@ -418,222 +398,6 @@ pub fn selector(meta: [][]u8, cur: *usize) void {
         //     if (local.single_select.id_to_select) |select_row| {
         //         local.selections.set(select_row);
         //     }
-        // }
-    }
-}
-
-pub fn select_grid_repo(buf: *std.ArrayList([]u8)) void {
-    const CellStyle = dvui.GridWidget.CellStyle;
-    const local = struct {
-        var initialized: bool = false;
-        var selection_mode: enum { multi_select, single_select } = .multi_select;
-        var row_select: bool = true;
-        var filename_filter: []u8 = "";
-        var multi_select: dvui.selection.MultiSelectMouse = .{};
-        var kb_select: dvui.selection.SelectAllKeyboard = .{};
-        var single_select: dvui.selection.SingleSelect = .{};
-        var filtering: bool = false;
-        var filtering_changed = false;
-        var select_all_state: dvui.selection.SelectAllState = .select_none;
-        var selection_info: dvui.selection.SelectionInfo = .{};
-        var selections: std.StaticBitSet(512) = .initEmpty();
-        var highlight_style: CellStyle.HoveredRow = .{ .cell_opts = .{ .color_fill_hover = .gray, .background = true } };
-
-        pub fn isFiltered(entry: []u8) bool {
-            if (filename_filter.len > 0) {
-                return std.mem.indexOf(u8, entry, filename_filter) == null;
-            }
-            return false;
-        }
-
-        // pub fn selectAll(state: dvui.selection.SelectAllState) void {
-        //     switch (state) {
-        //         .select_all => {
-        //             selections = .initFull();
-        //             // for (0..selections.capacity()) |i| {
-        //             // if (isFiltered(&directory_examples[i])) {
-        //             //     selections.unset(i);
-        //             // }
-        //             // }
-        //         },
-        //         .select_none => selections = .initEmpty(),
-        //     }
-        // }
-    };
-    var outer_vbox = dvui.box(@src(), .{}, .{ .expand = .both });
-    defer outer_vbox.deinit();
-    {
-        var top_controls = dvui.box(@src(), .{ .dir = .horizontal }, .{ .gravity_y = 0 });
-        defer top_controls.deinit();
-        dvui.labelNoFmt(@src(), "Filter (contains): ", .{}, .{ .margin = dvui.TextEntryWidget.defaults.margin });
-        var text = dvui.textEntry(@src(), .{}, .{ .expand = .horizontal });
-        if (text.text_changed) {
-            local.filename_filter = text.getText();
-            local.filtering_changed = true;
-        } else {
-            local.filtering_changed = false;
-        }
-        defer text.deinit();
-    }
-    // {
-    //     var vbox = dvui.box(@src(), .{}, .{ .gravity_y = 1.0 });
-    //     defer vbox.deinit();
-    //     if (dvui.expander(@src(), "Options", .{ .default_expanded = false }, .{ .expand = .horizontal })) {
-    //         var hbox = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
-    //         defer hbox.deinit();
-    //         var selected = local.selection_mode == .multi_select;
-    //         if (dvui.checkbox(@src(), &selected, "Multi-Select", .{ .margin = dvui.Rect.all(6) })) {
-    //             local.selection_mode = if (selected) .multi_select else .single_select;
-    //             local.selection_mode = .single_select;
-    //             if (local.selection_mode == .single_select) {
-    //                 local.selectAll(.select_none);
-    //             }
-    //         }
-    //         // _ = dvui.checkbox(@src(), &local.row_select, "Row Select", .{ .margin = dvui.Rect.all(6) });
-    //     }
-    // }
-    local.selection_mode = .single_select;
-    // local.selectAll(.select_none);
-    {
-        // This is sort of subtle. We need to reset the kb select before the grid is created, so that grid focus is included in select all
-        local.kb_select.reset();
-
-        var grid = dvui.grid(@src(), .numCols(2), .{ .scroll_opts = .{ .horizontal_bar = .auto } }, .{ .expand = .both, .background = true });
-        defer grid.deinit();
-        if (!local.initialized) {
-            dvui.focusWidget(grid.data().id, null, null);
-            local.initialized = true;
-        }
-
-        // Find out if any row was clicked on.
-        const row_clicked: ?usize = blk: {
-            if (!local.row_select) break :blk null;
-            for (dvui.events()) |*e| {
-                if (!dvui.eventMatchSimple(e, grid.data())) continue;
-                if (e.evt != .mouse) continue;
-                const me = e.evt.mouse;
-                if (me.action != .press) continue;
-                if (grid.pointToCell(me.p)) |cell| {
-                    if (cell.col_num > 0) break :blk cell.row_num;
-                }
-            }
-            break :blk null;
-        };
-
-        local.selection_info.reset();
-
-        // Note: The extra check here is because I've chosen to unselect anything that was filtered.
-        // If we were just doing selection it just needs multi_select.selectionChanged();
-        // OR user might prefer to check if everything in the current filter is selected and
-        // set the select_all state based on that. So this gives quite a bit more flexibility
-        // than previous.
-        if (local.filtering_changed or local.multi_select.selectionChanged()) {
-            local.select_all_state = .select_none;
-        }
-        if (local.selection_mode == .multi_select) {
-            if (dvui.gridHeadingCheckbox(@src(), grid, 0, &local.select_all_state, .{})) {
-                local.selectAll(local.select_all_state);
-            }
-        }
-        dvui.gridHeading(@src(), grid, 1, "Title", .fixed, .{});
-        // dvui.gridHeading(@src(), grid, 2, "Kind", .fixed, .{});
-        // dvui.gridHeading(@src(), grid, 3, "Size", .fixed, .{});
-        // dvui.gridHeading(@src(), grid, 4, "Mode", .fixed, .{});
-        // dvui.gridHeading(@src(), grid, 5, "MTime", .fixed, .{});
-
-        if (local.row_select)
-            local.highlight_style.processEvents(grid);
-
-        {
-            // var itr: DirEntry.Iterator = .init(&directory_examples);
-            // var itr = std.mem.splitScalar(u8, buf, ',');
-            var dir_num: usize = 0;
-            var row_num: usize = 0;
-            local.filtering = false;
-            // while (itr.next()) |entry| : (dir_num += 1) {
-            for (buf.items) |entry| {
-                if (local.isFiltered(entry)) {
-                    local.filtering = true;
-                    local.selections.unset(dir_num);
-                    continue;
-                }
-                defer row_num += 1;
-                defer dir_num += 1;
-                var cell_num: dvui.GridWidget.Cell = .colRow(0, row_num);
-                {
-                    defer cell_num.col_num += 1;
-                    var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                    defer cell.deinit();
-                    var is_set = if (dir_num < local.selections.capacity()) local.selections.isSet(dir_num) else false;
-                    _ = dvui.checkboxEx(@src(), &is_set, null, .{ .selection_id = dir_num, .selection_info = &local.selection_info }, .{ .gravity_x = 0.5 });
-                    // If this is the row that the user clicked on, add a selection event for it.
-                    if (row_num == row_clicked) {
-                        local.selection_info.add(dir_num, !is_set, cell.data());
-                    }
-                }
-                {
-                    defer cell_num.col_num += 1;
-                    var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                    defer cell.deinit();
-                    dvui.labelNoFmt(@src(), entry, .{}, .{});
-                }
-                // {
-                //     defer cell_num.col_num += 1;
-                //     var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                //     defer cell.deinit();
-                //     dvui.labelNoFmt(@src(), @tagName(entry.kind), .{}, .{});
-                // }
-                // if (entry.kind == .file) {
-                //     {
-                //         defer cell_num.col_num += 1;
-                //         var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                //         defer cell.deinit();
-                //         dvui.label(@src(), "{d}", .{entry.size}, .{ .gravity_x = 1.0 });
-                //     }
-                //     {
-                //         defer cell_num.col_num += 1;
-                //         var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                //         defer cell.deinit();
-                //         dvui.label(@src(), "{o}", .{entry.mode}, .{});
-                //     }
-                //     {
-                //         defer cell_num.col_num += 1;
-                //         var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                //         defer cell.deinit();
-                //         dvui.label(@src(), "{[year]:0>4}-{[month]:0>2}-{[day]:0>2} {[hour]:0>2}:{[minute]:0>2}:{[second]:0>2}", local.fromNsTimestamp(entry.mtime), .{});
-                //     }
-                // } else {
-                //     const end_col = cell_num.col_num + 3;
-                //     while (cell_num.col_num != end_col) : (cell_num.col_num += 1) {
-                //         var cell = grid.bodyCell(@src(), cell_num, local.highlight_style.cellOptions(cell_num));
-                //         defer cell.deinit();
-                //     }
-                // }
-            }
-        }
-
-        // if (local.selection_mode == .multi_select) {
-        //     local.kb_select.processEvents(&local.select_all_state, grid.data());
-        //     if (local.kb_select.selectionChanged()) {
-        //         local.selectAll(local.select_all_state);
-        //     }
-
-        //     local.multi_select.processEvents(&local.selection_info, grid.data());
-        //     if (local.multi_select.selectionChanged()) {
-        //         for (local.multi_select.selectionIdStart()..local.multi_select.selectionIdEnd() + 1) |row_num| {
-        //             local.selections.setValue(row_num, local.multi_select.should_select);
-        //         }
-        //     }
-        // } else {
-        local.single_select.processEvents(&local.selection_info, grid.data());
-        if (local.single_select.selectionChanged()) {
-            if (local.single_select.id_to_unselect) |unselect_row| {
-                local.selections.unset(unselect_row);
-            }
-            if (local.single_select.id_to_select) |select_row| {
-                local.selections.set(select_row);
-            }
-        }
         // }
     }
 }

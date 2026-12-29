@@ -1,17 +1,14 @@
-# Zeus ⚡️ - a graphical frontend for python scripts and notebooks
+<div align="center">
+<h1>
+<picture>
+  <img alt="Helix" height="120" src="./assets/image.png">
+</picture>
+</h1>
+</div>
 
 ![](./assets/3d.png)
 
-Zeus is a visualization tool for python scripts and jupyter notebooks. Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered by the zeus runtime. It is intended to for two main use cases
-1. interactive python development: run code chunks through a kernel and render the outputs, similar to Jupyter notebooks
-2. rich output panel for python programs: run regular python script and let zeus interpret the outputs 
-
-
-## Demo 
-
-The demo shows how zeus can be used as to render the outputs of a python kernel, that reads code chunks over tcp.
-
-
+Zeus is a visualization tool for python scripts and Jupyter notebooks, built ontop of [dvui library](https://github.com/david-vanderson/dvui). Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered.  
 
 Zeus supports the following output modalities: 
 - text
@@ -22,8 +19,16 @@ Zeus supports the following output modalities:
 - 3d mesh/gltf data
 - dynamic tables with plots
 
+## Demo 
+
+The demo shows how zeus can be used to render the outputs of a python kernel, that reads and runs code chunks behind a TCP listener.
+
+
 ## Usage 
 
+It is intended to for two main use cases
+1. interactive python development: run code chunks through a kernel and render the outputs, similar to Jupyter notebooks
+2. rich output panel for python programs: run regular python script and let zeus interpret the outputs
 
 ### Kernel behind tcp listener
 
@@ -69,7 +74,7 @@ Then the results of the cells will be parsed by a zeus window. The `print` funct
 ```bash
 zeus [--uv] [--stdout] FILE [...ARGS]
 ```
-Render `FILE` with zeus. If `FILE` has a `.py` extention, the script is run by zeus and outputs are captured and rendered. `ARGS` are arguments passed to the script. If `FILE` has another extension, it will be interpreted as a blob. If the blob has the same byte encoding as zeus, the ouputs can be rendered.
+Render `FILE` with zeus. If `FILE` has a `.py` extention, the script is run by zeus and outputs are captured and rendered. `ARGS` are arguments passed to the script. If `FILE` has another extension, it will be interpreted as a blob and zeus will try to render it. This only works if the blob has the correct byte encoding.
 
 Example usage
 ```bash
@@ -81,7 +86,7 @@ zeus examples/ex.py
 zeus --stdout script.py --lr 0.01 --hdim 32 > logs.blob
 zeus logs.blob 
 ```
-(first run the script and record the output bytes to the file `logs.blob`, then replay the logs with zeus)
+(first run the script and record the output with compatible encoding to the file `logs.blob`, then replay the logs with zeus)
 
 
 <!-- ### Package python modules into zipfiles -->
@@ -113,16 +118,16 @@ escape      -- quit application
 
 ### Prebuilt binaries 
 
-1. Download the binary archive from the tagged release for your system.
-2. Unpack (contains a single executable file).
-3. Give the file execution rights. Done.  
+1. Download the binary from the tagged release for your system.
+2. Give the file execution rights.
+Done.  
 
 ### Building form source 
 
 Dependencies:
 - `zig` version 0.16.0  
 
-On Linux you will need the following X11 development packages for dynamic linking:
+On Linux you will need the following packages for dynamic linking:
 - `libfreetype`
 - `libx11`
 - `libxext`
@@ -131,11 +136,11 @@ On Linux you will need the following X11 development packages for dynamic linkin
 - `libgl`
 - `libegl`
 
-These can be installed on Ubuntu via 
+These can be installed on Ubuntu as 
 ```bash
 sudo apt install -y libfreetype6-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev libgl-dev libegl-dev
 ```
-See also the nix flake `flake.nix` which contains a devshell with all dependencies. 
+See also the [nix flake](./flake.nix) which contains a devshell with all dependencies. 
 
 After the dependencies are set up run the steps
 1. Clone the repo and `cd` into it.
