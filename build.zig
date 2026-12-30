@@ -29,6 +29,7 @@ pub fn build(b: *std.Build) !void {
         .flags = &.{},
     });
     exe.root_module.addIncludePath(b.path("src")); // Look for C source files
+    exe.root_module.addIncludePath(b.path("vendor")); // Look for C source files
     if (builtin.os.tag == .linux) {
         exe.root_module.linkSystemLibrary("X11", .{});
         exe.root_module.linkSystemLibrary("GL", .{});
