@@ -8,7 +8,7 @@
 
 ![](./assets/3d.png)
 
-Zeus is a visualization tool for python scripts and Jupyter notebooks, built ontop of [dvui library](https://github.com/david-vanderson/dvui). Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered.  
+Zeus is a visualization tool for python scripts and Jupyter notebooks, built on top of the [dvui library](https://github.com/david-vanderson/dvui). Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered.  
 
 Zeus supports the following output modalities: 
 - text
@@ -21,7 +21,10 @@ Zeus supports the following output modalities:
 
 ## Demo 
 
-The demo shows how zeus can be used to render the outputs of a python kernel, that reads and runs code chunks behind a TCP listener.
+The demo shows how zeus can be used to render the outputs of a python kernel, that reads and runs code chunks behind a TCP listener. Video compression for GitHub makes the image quality way worse. 
+
+https://github.com/user-attachments/assets/1fccf7ba-38a7-45ca-81b3-22fa0c748018
+
 
 
 ## Usage 
