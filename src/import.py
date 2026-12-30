@@ -14,12 +14,6 @@ def read_exact(n):
 
 archive_len = int.from_bytes(read_exact(8), "little")
 archive = read_exact(archive_len)
-# data = sys.stdin.buffer.read1()
-# archive = data
-# name_len = int.from_bytes(data[:8], "little")
-# name = data[8 : 8 + name_len].decode()
-# archive = data[8 + name_len :]
-# sys.argv[0] = name
 
 
 class Loader(importlib.abc.Loader):
