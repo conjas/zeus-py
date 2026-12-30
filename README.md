@@ -4,36 +4,19 @@
   <img alt="Helix" height="90" src="./assets/image.png">
 </picture>
 </h1>
+<img alt="Helix" height="600" src="./assets/3d.png">
 </div>
 
+Zeus is a visualization tool for python scripts and Jupyter notebooks, built on top of the [dvui library](https://github.com/david-vanderson/dvui). Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered.  
 
-<table style="width: 100%; table-layout: fixed;">
-  <colgroup>
-    <col style="width: 60%;">
-    <col style="width: 60%;">
-  </colgroup>
-  <tr>
-    <td style="vertical-align: top;">
-      <img src="./assets/3d.png" alt="Zeus screenshot"
-           style="max-width: 100%; height: auto;">
-    </td>
-    <td style="vertical-align: center;">
-      <strong>Zeus</strong> is a visualization tool for python scripts and Jupyter notebooks, built on top of the [dvui library](https://github.com/david-vanderson/dvui). Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered. </br></br>
-      Zeus supports several output formats: 
-      <ul>
-        <li> text
-        <li> images
-        <li> tables 
-        <li> arrays
-        <li> video
-        <li> 3d mesh/gltf data
-        <li> dynamic tables with plots
-      </ul>
-    </td>
-  </tr>
-</table>
- 
-<!-- Zeus is a visualization tool for python scripts and Jupyter notebooks, built on top of the [dvui library](https://github.com/david-vanderson/dvui). Instead of rendering the outputs of ipython kernels through web views, it uses native windows to provide a performant viewer for several output modalities. Zeus hooks into an ipython kernel and modifies it such that its outputs can be parsed and rendered.   -->
+Zeus supports the following output modalities: 
+- text
+- images
+- tables 
+- arrays
+- video
+- 3d mesh/gltf data
+- dynamic tables with plots
 
 
 ## Demo 
