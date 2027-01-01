@@ -1,12 +1,13 @@
 const std = @import("std");
 const elts = @import("elts.zig");
 const tables = @import("tables.zig");
-const zglfw = @import("zglfw");
 const types = @import("pytypes.zig");
 const listen = @import("tcp.zig").listen;
 const builtin = @import("builtin");
 const C = @import("raylib-backend").c;
 
+const list = std.ArrayList;
+const mlist = std.MultiArrayList;
 const Type = enum {
     txt,
     matrix,
@@ -17,9 +18,7 @@ const Type = enum {
     table,
 };
 
-const list = std.ArrayList;
-
-fn reset_tables() void {
+fn resetTables() void {
     tables.visible_cols = 0;
     tables.visible_rows = 0;
     tables.start_col_idx = 0;
@@ -36,21 +35,24 @@ pub const Channel = union(Type) {
     table: types.Table,
 
     fn consume(self: *Channel) !void {
-        const f = &file.interface;
+        const f = &reader_handle.interface;
         switch (self.*) {
-            .txt => |*a| try a.from_stream(f, allocator),
-            .matrix => |*a| {
-                try a.append(allocator, try .from_stream(f, allocator));
-                reset_tables();
+            .txt => |*a| {
+                try a.fromStream(f, allocator);
+                elts.scroll_lock = true;
             },
-            .png => |*a| try a.append(allocator, try .from_stream(f, allocator)),
-            .compound => |*a| try a.append(allocator, try .from_stream(f, allocator)),
+            .matrix => |*a| {
+                try a.append(allocator, try .fromStream(f, allocator));
+                resetTables();
+            },
+            .png => |*a| try a.append(allocator, try .fromStream(f, allocator)),
+            .compound => |*a| try a.append(allocator, try .fromStream(f, allocator)),
             .df => |*a| {
-                try a.append(allocator, try .from_stream(f, allocator));
-                reset_tables();
+                try a.append(allocator, try .fromStream(f, allocator));
+                resetTables();
             },
             .mesh => |*a| {
-                try a.append(allocator, try .from_stream(f, allocator));
+                try a.append(allocator, try .fromStream(f, allocator));
                 elts.reload = true;
             },
             .table => |*a| try a.append(f, allocator),
@@ -81,7 +83,7 @@ pub const Channel = union(Type) {
     }
 };
 
-var b: []u8 = @constCast("");
+var b: []u8 = "";
 const Timer = struct {
     awake: bool = false,
     time: std.Io.Timestamp = .zero,
@@ -110,12 +112,12 @@ const Timer = struct {
     fn sleep(self: *Timer) void {
         self.awake = false;
         self.thread.cancel(io);
-        b = @constCast("");
+        b = "";
     }
 };
 
 var io: std.Io = undefined;
-var file: std.Io.File.Reader = undefined;
+var reader_handle: std.Io.File.Reader = undefined;
 var allocator: std.mem.Allocator = undefined;
 
 const main = @import("main.zig");
@@ -131,7 +133,7 @@ pub const Python = struct {
     var pthread: std.Io.Future(void) = undefined;
     var cmd: []const [:0]const u8 = undefined;
     var child: std.process.Child = undefined;
-    var variant: main.Vars = undefined;
+    var variant: main.Variants = undefined;
     var defaults: main.Default = undefined;
     var channel_buf: [20]Channel = undefined;
     var stdout_buf: [4096]u8 = undefined;
@@ -139,40 +141,44 @@ pub const Python = struct {
 
     channels: std.ArrayList(Channel) = .initBuffer(&channel_buf),
 
-    fn populate_file() !void {
-        const s = defaults;
-        const msg = "Could not start python process. Pass --uv if you want uv to resolve venv, or activate venv by hand.";
-        file = switch (variant) {
+    fn populateRader() !void {
+        std.log.debug("variant {any} defaults {any}", .{ variant, defaults });
+        reader_handle = switch (variant) {
             .stdin => std.Io.File.stdin().reader(io, &stdout_buf),
             .blob => |l| blk: {
                 const f = try std.Io.Dir.openFile(.cwd(), io, l.file, .{});
                 break :blk f.reader(io, &stdout_buf);
             },
             .listen => |l| blk: {
-                if (s.debug) {
-                    child = try std.process.spawn(io, .{
-                        .argv = &.{ "uv", "run", "python", "-u", "-m", "hermes", "--listen" },
-                        .stdin = .pipe,
-                        .stdout = if (defaults.stdout) .inherit else .pipe,
-                    });
-                    stdin = child.stdin.?.writer(io, &.{});
-                } else {
-                    var args_storage = [_][]const u8{ "python", "-u", "-c", import, "--listen" };
-                    var args: [][]const u8 = &args_storage;
-                    if (s.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
-                    child = std.process.spawn(io, .{
-                        .argv = args,
-                        .stdin = .pipe,
-                        .stdout = if (defaults.stdout) .inherit else .pipe,
-                    }) catch {
-                        std.process.fatal(msg, .{});
-                    };
-                    stdin = child.stdin.?.writer(io, &.{});
-                    try stdin.interface.writeInt(u64, hermes.len, .little);
-                    try stdin.interface.writeAll(hermes);
-                    try stdin.interface.flush();
-                }
+                var args_storage = [_][]const u8{ "python", "-u", "-c", import, "--listen" };
+                var args: [][]const u8 = &args_storage;
+                if (defaults.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
+                child = std.process.spawn(io, .{
+                    .argv = args,
+                    .stdin = .pipe,
+                    .stdout = if (defaults.stdout) .inherit else .pipe,
+                }) catch {
+                    std.process.fatal(msg, .{});
+                };
+                stdin = child.stdin.?.writer(io, &.{});
+                try stdin.interface.writeInt(u64, hermes.len, .little);
+                try stdin.interface.writeAll(hermes);
+                try stdin.interface.flush();
                 pthread = io.async(listen, .{ io, &stdin.interface, l.port });
+                if (defaults.stdout) {
+                    std.process.exit((try child.wait(io)).exited);
+                } else {
+                    break :blk child.stdout.?.reader(io, &stdout_buf);
+                }
+            },
+            .debug => blk: {
+                child = try std.process.spawn(io, .{
+                    .argv = &.{ "uv", "run", "python", "-u", "-m", "hermes", "--listen" },
+                    .stdin = .pipe,
+                    .stdout = if (defaults.stdout) .inherit else .pipe,
+                });
+                stdin = child.stdin.?.writer(io, &.{});
+                pthread = io.async(listen, .{ io, &stdin.interface, 3213 });
                 if (defaults.stdout) {
                     std.process.exit((try child.wait(io)).exited);
                 } else {
@@ -182,14 +188,16 @@ pub const Python = struct {
             .script => |l| blk: {
                 var args = try std.mem.concat(allocator, []const u8, &.{
                     &.{ "python", "-u", "-c", import, "--script", l.file, "--" },
-                    s.args,
+                    defaults.args,
                 });
-                if (s.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
-                for (s.args) |a| std.log.debug("args {s}", .{a});
+                if (defaults.uv) {
+                    args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
+                }
+                // for (defaults.args) |a| std.log.debug("args {s}", .{a});
                 child = std.process.spawn(io, .{
                     .argv = args,
                     .stdin = .pipe,
-                    .stdout = if (s.stdout) .inherit else .pipe,
+                    .stdout = if (defaults.stdout) .inherit else .pipe,
                 }) catch {
                     std.process.fatal(msg, .{});
                 };
@@ -208,11 +216,15 @@ pub const Python = struct {
                     "python", "-c", import, "--package",
                 };
                 var args: [][]const u8 = &args_storage;
-                if (s.uv) args = try std.mem.concat(allocator, []const u8, &.{ &.{ "uv", "run" }, args });
+                if (defaults.uv) args = try std.mem.concat(
+                    allocator,
+                    []const u8,
+                    &.{ &.{ "uv", "run" }, args },
+                );
                 // if (s.embed) args = try std.mem.concat(allocator, []const u8, &.{ args, &.{"--embed"} });
                 // if (s.raw) args = try std.mem.concat(allocator, []const u8, &.{ args, &.{"--raw"} });
                 // if (l.main) |m| args = try std.mem.concat(allocator, []const u8, &.{ args, &.{ "--main", m } });
-                args = try std.mem.concat(allocator, []const u8, &.{ args, s.args });
+                args = try std.mem.concat(allocator, []const u8, &.{ args, defaults.args });
                 child = try std.process.spawn(io, .{
                     .argv = args,
                     .stdin = .pipe,
@@ -238,23 +250,23 @@ pub const Python = struct {
         };
     }
 
-    pub fn init(v: main.Vars, s: main.Default, a: *std.heap.ArenaAllocator, iO: std.Io) !Python {
+    pub fn init(Variant: main.Variants, Defaults: main.Default, a: *std.heap.ArenaAllocator, Io: std.Io) !Python {
         arena = a;
         allocator = arena.allocator();
-        io = iO;
-        variant = v;
-        defaults = s;
-        try Python.populate_file();
+        io = Io;
+        variant = Variant;
+        defaults = Defaults;
+        try Python.populateRader();
         return .{};
     }
 
     pub fn restart(self: *Python) !void {
-        try Python.populate_file();
+        try Python.populateRader();
         try self.run();
     }
 
-    fn new_channel(self: *Python) !void {
-        const t = try file.interface.takeByte();
+    fn newChannel(self: *Python) !void {
+        const t = try reader_handle.interface.takeByte();
         std.log.debug("new channel type {}", .{@as(Type, @enumFromInt(t))});
         const tt: Type = @enumFromInt(t);
         self.channels.appendAssumeCapacity(.emptyChannel(tt));
@@ -267,12 +279,12 @@ pub const Python = struct {
     fn activate(self: *Python) void {
         while (true) {
             var trigger = false;
-            const c = file.interface.takeByte() catch break;
+            const c = reader_handle.interface.takeByte() catch break;
             std.log.debug("channel : {d}\n", .{c});
 
             switch (c) {
                 255 => {
-                    self.new_channel() catch {};
+                    self.newChannel() catch {};
                     continue;
                 },
                 254 => {
@@ -299,6 +311,7 @@ pub const Python = struct {
                     }
                 }
             }
+            elts.scroll_lock = true;
             C.glfwPostEmptyEvent();
         }
     }
@@ -309,10 +322,6 @@ pub const Python = struct {
 
     pub fn run(self: *Python) !void {
         thread = io.async(Python.activate, .{self});
-    }
-
-    pub fn type_id(self: *Python, id: usize) Type {
-        return self.channels.items[id];
     }
 
     pub fn reset(self: *Python) void {
@@ -352,6 +361,10 @@ pub const Python = struct {
                 pthread.cancel(io);
                 child.kill(io);
             },
+            .debug => {
+                pthread.cancel(io);
+                child.kill(io);
+            },
             .package => {
                 _ = child.wait(io) catch {};
             },
@@ -362,3 +375,5 @@ pub const Python = struct {
         }
     }
 };
+
+const msg = "Could not start python process. Pass --uv if you want uv to resolve venv, or activate venv by hand.";

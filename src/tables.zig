@@ -16,23 +16,15 @@ pub var start_col_idx: usize = 0;
 pub var start_row_idx: usize = 0;
 pub var visible_rows: usize = 0;
 pub var visible_cols: usize = 0;
-pub var p: dvui.Point.Physical = .{ .x = 0, .y = 0 };
 
 const Inputs = union(enum) {
     df: struct { head: [][]const u8, body: [][]const u8, shape: [2]usize },
     array: struct { data: []f32, shape: [2]usize },
-    // table: struct { title: [][]const u8, body: []f32 },
     table: struct { title: [][]u8, body: []std.ArrayList(f32), shape: [2]usize },
 };
 
+var col_widths: [20]f32 = @splat(100);
 pub fn table(inp: Inputs) void {
-    const local = struct {
-        var borders: Rect = .all(1);
-        var margin: f32 = 0;
-        var padding: f32 = 0;
-        var col_widths: [20]f32 = @splat(100);
-    };
-
     var outer_hbox = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .both, .role = .tab_panel });
     defer outer_hbox.deinit();
 
@@ -41,34 +33,34 @@ pub fn table(inp: Inputs) void {
 
     var grid = dvui.grid(
         @src(),
-        .colWidths(&local.col_widths),
+        .colWidths(&col_widths),
         .{ .resize_rows = false, .scroll_opts = .{ .vertical = .none } },
         .{ .expand = .both, .border = Rect.all(0) },
     );
     defer grid.deinit();
 
-    dvui.columnLayoutProportional(&local.col_widths, &local.col_widths, grid.data().contentRect().w);
+    dvui.columnLayoutProportional(&col_widths, &col_widths, grid.data().contentRect().w);
+    // dvui.column
 
     const cell_opts: GridWidget.CellStyle = .{
         .cell_opts = .{
-            .border = local.borders,
+            .border = .all(1),
             .background = true,
-            .margin = Rect.all(local.margin),
-            .padding = Rect.all(local.padding),
+            .margin = Rect.all(0),
+            .padding = Rect.all(0),
         },
     };
 
-    // const blue = dvui.Color.blue.lighten(10);
-    const blue = dark.cell.lighten(-65);
+    const color = dark.cell.lighten(-65);
     // const blue = dark.tab.lighten(-20);
     const cell_opts_higlight: GridWidget.CellStyle = .{
-        .opts = .{ .color_fill = blue, .corner_radius = .all(5) },
+        .opts = .{ .color_fill = color, .corner_radius = .all(5) },
         .cell_opts = .{
-            .border = local.borders,
+            .border = .all(1),
             .background = true,
-            .margin = Rect.all(local.margin),
-            .padding = Rect.all(local.padding),
-            .color_fill = blue,
+            .margin = .all(0),
+            .padding = .all(0),
+            .color_fill = color,
         },
     };
 
@@ -80,7 +72,11 @@ pub fn table(inp: Inputs) void {
 
     const size = grid.data().rect_scale.?.r;
     const scle = grid.data().rect_scale.?.s;
-    visible_cols = @min(@as(usize, @trunc(size.w / (scle * grid.col_widths[0]))), shape[1]);
+    if (grid.col_widths[0] == 0) {
+        visible_cols = 5;
+    } else {
+        visible_cols = @min(@as(usize, @trunc(size.w / (scle * grid.col_widths[0]))), shape[1]);
+    }
     const rows = if (grid.row_height == 0) 10 else outer_hbox.data().rect_scale.?.r.h / (scle * grid.row_height);
     // const rows = if (grid.row_height == 0) 10 else size.h / (scle * grid.row_height);
     visible_rows = @min(@as(usize, @trunc(rows)), shape[0]);
@@ -93,16 +89,19 @@ pub fn table(inp: Inputs) void {
             .mouse => |me| {
                 switch (me.action) {
                     .wheel_x => |w| {
-                        if (w < 0) p.x -= 5 else p.x += 5;
-                        // if (w < 0) start_col_idx += 1 else start_col_idx -= 1;
-                        // start_col_idx = @min(@max(start_col_idx, 0), shape[0]);
+                        // if (w < 0) p.x -= 5 else p.x += 5;
+                        if (w > 0 and start_col_idx > 0) start_col_idx -= 1;
+                        if (w < 0 and start_col_idx + visible_cols <= shape[0]) start_col_idx += 1;
+                        // start_col_idx = @min(@max(start_col_idx, 0), shape[0] - visible_cols);
                     },
                     .wheel_y => |w| {
-                        if (me.mod == .lcontrol) scale_f += 0.001 * w;
-                        scale_f = @min(@max(scale_f, 0.2), 4);
-                        if (w < 0) p.y += 5 else p.y -= 5;
-                        // if (w < 0) start_row_idx += 1 else start_row_idx -= 1;
-                        // start_row_idx = @min(@max(start_row_idx, 0), shape[0]);
+                        // if (me.mod == .lcontrol) scale_f += 0.001 * w;
+                        if (me.mod == .lcontrol) scale_f *= @exp(@log(1.001) * w);
+                        scale_f = @min(@max(scale_f, 0.3), 4);
+                        // if (w < 0) p.y += 5 else p.y -= 5;
+                        if (w > 0 and start_row_idx > 0) start_row_idx -= 1;
+                        if (w < 0 and start_row_idx + visible_rows <= shape[1]) start_row_idx += 1;
+                        // start_row_idx = @min(@max(start_row_idx, 0), shape[0] - visible_rows);
                     },
                     else => {},
                 }
@@ -110,26 +109,43 @@ pub fn table(inp: Inputs) void {
             else => {},
         }
     }
+    if (start_col_idx + visible_cols > shape[1]) start_col_idx = shape[1] - visible_cols;
+    if (start_row_idx + visible_rows > shape[0]) start_row_idx = shape[0] - visible_rows;
     switch (inp) {
         .array => |a| {
             if (a.data.len > 0) {
                 var buf: [100]u8 = undefined;
                 for (0..visible_cols) |i| {
-                    dvui.gridHeading(@src(), grid, i + 1, std.fmt.bufPrint(&buf, "{d}", .{i + start_col_idx}) catch unreachable, .fixed, cell_opts_higlight);
+                    dvui.gridHeading(
+                        @src(),
+                        grid,
+                        i + 1,
+                        std.fmt.bufPrint(&buf, "{d}", .{i + start_col_idx}) catch unreachable,
+                        .fixed,
+                        cell_opts_higlight,
+                    );
                 }
                 // this bounds check appears to cause major performance issues
                 // for (start_row_idx..@max(start_row_idx + visible_rows, shape[0])) |row| {
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
-                    var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = blue }));
+                    var c = grid.bodyCell(
+                        @src(),
+                        .colRow(0, row - start_row_idx),
+                        cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = color }),
+                    );
                     defer c.deinit();
-                    dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
+                    dvui.label(@src(), "{d}", .{row}, .{ .gravity_x = 0.5 });
                 }
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
                     for (start_col_idx..start_col_idx + visible_cols) |col| {
                         const idx = shape[1] * row + col;
                         if (idx < a.data.len) {
                             const d = a.data[idx];
-                            var cell = grid.bodyCell(@src(), .colRow(col + 1 - start_col_idx, row - start_row_idx), cell_opts.cellOptions(.colRow(col, row)));
+                            var cell = grid.bodyCell(
+                                @src(),
+                                .colRow(col + 1 - start_col_idx, row - start_row_idx),
+                                cell_opts.cellOptions(.colRow(col, row)),
+                            );
                             defer cell.deinit();
                             dvui.label(@src(), "{d:.4}", .{d}, .{ .gravity_x = 0.5, .expand = .horizontal });
                         }
@@ -139,9 +155,7 @@ pub fn table(inp: Inputs) void {
         },
         .df => |a| {
             if (a.body.len > 0) {
-                // std.log.debug("numbers {} {} {}", .{start_col_idx , visible_cols, shape[1]});
-                if (start_col_idx >= shape[1]) start_col_idx = 0;
-                if (start_row_idx >= shape[0]) start_row_idx = 0;
+                // std.log.debug("numbers {} {} {}", .{ start_col_idx, visible_cols, shape[1] });
                 for (start_col_idx..start_col_idx + visible_cols) |i| {
                     dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.head[i], .fixed, cell_opts_higlight);
                 }
@@ -149,7 +163,7 @@ pub fn table(inp: Inputs) void {
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
                     var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(
                         .colRow(0, row),
-                    ).override(.{ .color_fill = blue }));
+                    ).override(.{ .color_fill = color }));
                     defer c.deinit();
                     dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
                 }
@@ -159,7 +173,11 @@ pub fn table(inp: Inputs) void {
                         const idx = shape[1] * row + col;
                         if (idx < a.body.len) {
                             const d = a.body[idx];
-                            var cell = grid.bodyCell(@src(), .colRow(col + 1 - start_col_idx, row - start_row_idx), cell_opts.cellOptions(.colRow(col, row)));
+                            var cell = grid.bodyCell(
+                                @src(),
+                                .colRow(col + 1 - start_col_idx, row - start_row_idx),
+                                cell_opts.cellOptions(.colRow(col, row)),
+                            );
                             defer cell.deinit();
                             dvui.label(@src(), "{s}", .{d}, .{ .gravity_x = 0.5, .expand = .horizontal });
                         }
@@ -169,18 +187,27 @@ pub fn table(inp: Inputs) void {
         },
         .table => |a| {
             if (a.body.len > 0) {
-                // std.log.debug("numbers {} {} {}", .{start_col_idx , visible_cols, shape[1]});
-                if (start_col_idx + visible_cols >= shape[1]) start_col_idx = 0;
-                if (start_row_idx + visible_cols >= shape[0]) start_row_idx = 0;
-                for (start_col_idx..start_col_idx + visible_cols) |i| dvui.gridHeading(@src(), grid, i + 1 - start_col_idx, a.title[i], .fixed, cell_opts_higlight);
+                // std.log.debug("numbers {} {} {}", .{ start_col_idx, visible_cols, shape[1] });
+                for (start_col_idx..start_col_idx + visible_cols) |i| dvui.gridHeading(
+                    @src(),
+                    grid,
+                    i + 1 - start_col_idx,
+                    a.title[i],
+                    .fixed,
+                    cell_opts_higlight,
+                );
                 var drawn = false;
                 for (start_row_idx..start_row_idx + visible_rows) |row| {
-                    var c = grid.bodyCell(@src(), .colRow(0, row - start_row_idx), cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = blue }));
+                    var c = grid.bodyCell(
+                        @src(),
+                        .colRow(0, row - start_row_idx),
+                        cell_opts.cellOptions(.colRow(0, row)).override(.{ .color_fill = color }),
+                    );
                     defer c.deinit();
                     dvui.label(@src(), "{}", .{row}, .{ .gravity_x = 0.5 });
                 }
 
-                std.log.debug("start col idx {d} vc {d} shape {any}", .{ start_col_idx, visible_cols, shape });
+                // std.log.debug("start col idx {d} vc {d} shape {any}", .{ start_col_idx, visible_cols, shape });
                 for (start_col_idx..start_col_idx + visible_cols) |col| {
                     if (col >= a.body.len) break;
                     const dat = a.body[col].items;
@@ -188,7 +215,11 @@ pub fn table(inp: Inputs) void {
                         if (col < shape[1] and row < shape[0]) {
                             drawn = true;
                             const d = dat[row];
-                            var cell = grid.bodyCell(@src(), .colRow(col + 1 - start_col_idx, row - start_row_idx), cell_opts.cellOptions(.colRow(col, row)));
+                            var cell = grid.bodyCell(
+                                @src(),
+                                .colRow(col + 1 - start_col_idx, row - start_row_idx),
+                                cell_opts.cellOptions(.colRow(col, row)),
+                            );
                             defer cell.deinit();
                             dvui.label(@src(), "{d:.4}", .{d}, .{ .gravity_x = 0.5, .expand = .horizontal });
                         }
@@ -199,59 +230,7 @@ pub fn table(inp: Inputs) void {
     }
 }
 
-const gridline_color = dvui.Color.fromHSLuv(0, 0, 50, 90);
-
-// pub fn simple_plot(columns: []std.ArrayList(f32), col: usize) void {
-pub fn simple_plot(column: []f32) void {
-    if (column.len == 0) return;
-    const mn: f64 = 0;
-    const max: f64 = @floatFromInt(column.len);
-    const mn2 = @as(f64, std.mem.min(f32, column));
-    const max2 = @as(f64, std.mem.max(f32, column));
-
-    var outer_hbox = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .both, .role = .tab_panel });
-    defer outer_hbox.deinit();
-
-    var xaxis: dvui.PlotWidget.Axis = .{
-        .name = "X",
-        .min = mn,
-        .max = max,
-        .ticks = .{
-            .side = .left_or_top,
-            .subticks = true,
-        },
-        .gridline_color = gridline_color,
-    };
-
-    var yaxis: dvui.PlotWidget.Axis = .{
-        .name = "Y",
-        .min = mn2,
-        .max = max2,
-        .ticks = .{
-            .side = .both,
-        },
-        .gridline_color = gridline_color,
-    };
-    const plot = dvui.plot(@src(), .{
-        .title = "Plot",
-        .x_axis = &xaxis,
-        .y_axis = &yaxis,
-        .border_thick = 1.0,
-        .mouse_hover = true,
-    }, .{ .expand = .both });
-    defer plot.deinit();
-
-    var s1 = plot.line();
-    defer s1.deinit();
-
-    if (column.len > 0) {
-        for (0..column.len) |i| {
-            s1.point(@floatFromInt(i), @as(f64, column[i]));
-        }
-        s1.stroke(1, dvui.themeGet().focus);
-    }
-}
-
+/// copied from the dvui examples
 pub fn selector(meta: [][]u8, cur: *usize) void {
     const CellStyle = dvui.GridWidget.CellStyle;
     const local = struct {

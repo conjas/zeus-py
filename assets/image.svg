@@ -14,13 +14,36 @@
    inkscape:export-ydpi="300"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg"
    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
    xmlns:cc="http://creativecommons.org/ns#"
    xmlns:dc="http://purl.org/dc/elements/1.1/">
   <defs
-     id="defs6" />
+     id="defs6">
+    <linearGradient
+       id="linearGradient2"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#2a8a8a;stop-opacity:1;"
+         offset="0"
+         id="stop2" />
+      <stop
+         style="stop-color:#2a8a8a;stop-opacity:0;"
+         offset="1"
+         id="stop3" />
+    </linearGradient>
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2"
+       id="linearGradient3"
+       x1="114.81927"
+       y1="50.414062"
+       x2="227.61823"
+       y2="50.414062"
+       gradientUnits="userSpaceOnUse" />
+  </defs>
   <sodipodi:namedview
      id="namedview6"
      pagecolor="#dbdcf0"
@@ -34,7 +57,7 @@
      inkscape:cx="97.125"
      inkscape:cy="66.5"
      inkscape:window-width="2560"
-     inkscape:window-height="1381"
+     inkscape:window-height="1353"
      inkscape:window-x="0"
      inkscape:window-y="30"
      inkscape:window-maximized="0"
@@ -108,7 +131,7 @@
      sodipodi:nodetypes="cc" />
   <text
      xml:space="preserve"
-     style="text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#ffffff;fill-opacity:0.99215698;stroke:none;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:0.793503;paint-order:markers fill stroke"
+     style="text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#36b58b;fill-opacity:1;stroke:#1a4c4c;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:1;paint-order:markers fill stroke;-inkscape-font-specification:'Sans, Normal';font-family:Sans;font-weight:normal;font-style:normal;font-stretch:normal;font-variant:normal;font-size:48px;font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal"
      x="113"
      y="67.5"
      id="text8"><tspan
@@ -116,7 +139,7 @@
        id="tspan8"
        x="113"
        y="67.5"
-       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:48px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:#ffffff;fill-opacity:0.99215698;stroke:none;stroke-opacity:0.793503">Zeus</tspan></text>
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:48px;font-family:Sans;-inkscape-font-specification:'Sans, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:#36b58b;fill-opacity:1;stroke:#1a4c4c;stroke-opacity:1">Zeus</tspan></text>
   <text
      xml:space="preserve"
      style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:48px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code, Normal';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#000000;fill-opacity:0.992157;stroke:none;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:0.793503;paint-order:markers fill stroke"
@@ -136,4 +159,22 @@
       </cc:Work>
     </rdf:RDF>
   </metadata>
+  <text
+     xml:space="preserve"
+     style="font-size:48px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code, Normal';text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#4a4a4a;fill-opacity:0.992157;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:0.793503;paint-order:markers fill stroke"
+     x="79"
+     y="49.5"
+     id="text1"><tspan
+       sodipodi:role="line"
+       id="tspan1"></tspan></text>
+  <text
+     xml:space="preserve"
+     style="font-size:48px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code, Normal';text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#4a4a4a;fill-opacity:0.992157;stroke-width:2.26772;stroke-linecap:round;stroke-miterlimit:6.1;stroke-opacity:0.793503;paint-order:markers fill stroke"
+     x="105.25"
+     y="140.25"
+     id="text2"><tspan
+       sodipodi:role="line"
+       id="tspan2"
+       x="105.25"
+       y="140.25" /></text>
 </svg>

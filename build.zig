@@ -21,14 +21,14 @@ pub fn build(b: *std.Build) !void {
     exe.root_module.addImport("raylib-backend", dvui_dep.module("raylib")); // for zls
 
     exe.root_module.addCSourceFile(.{
-        .file = b.path("src/view.c"),
+        .file = b.path("vendor/view.c"),
         .flags = &.{},
     });
     exe.root_module.addCSourceFile(.{
-        .file = b.path("src/load_buffer.c"),
+        .file = b.path("vendor/load_buffer.c"),
         .flags = &.{},
     });
-    exe.root_module.addIncludePath(b.path("src")); // Look for C source files
+    // exe.root_module.addIncludePath(b.path("src")); // Look for C source files
     exe.root_module.addIncludePath(b.path("vendor")); // Look for C source files
     if (builtin.os.tag == .linux) {
         exe.root_module.linkSystemLibrary("X11", .{});

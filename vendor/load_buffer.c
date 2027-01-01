@@ -246,12 +246,12 @@ used
   cgltf_result result = cgltf_parse(&options, fileData, dataSize, &data);
 
   if (result == cgltf_result_success) {
-    if (data->file_type == cgltf_file_type_glb)
-      printf("MODEL: Model basic data (glb) loaded successfully\n");
-    else if (data->file_type == cgltf_file_type_gltf)
-      printf("MODEL:  Model basic data (glTF) loaded successfully");
-    else
-      printf("MODEL:  Model format not recognized");
+    // if (data->file_type == cgltf_file_type_glb)
+    //   // printf("MODEL: Model basic data (glb) loaded successfully\n");
+    // else if (data->file_type == cgltf_file_type_gltf)
+    //   // printf("MODEL:  Model basic data (glTF) loaded successfully");
+    // else
+    //   // printf("MODEL:  Model format not recognized");
 
     // Force reading data buffers (fills buffer_view->buffer->data)
     // NOTE: If an uri is defined to base64 data or external path, it's

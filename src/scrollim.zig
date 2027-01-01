@@ -13,7 +13,6 @@ fn save_plot(io: std.Io, image: []const u8) void {
 
         var buffer: [256]u8 = undefined;
         var writer = file.writer(io, &buffer);
-        // writer.interface.writeAll(mem.memory.get(2).?.items[S.cur]) catch {};
         writer.interface.writeAll(image) catch {};
 
         // End writing to file and potentially truncate any additional preexisting data
@@ -54,21 +53,21 @@ pub fn scrollCanvas(io: std.Io, image: dvui.ImageSource) void {
     const dataRectScale = scaler.screenRectScale(.{});
 
     // get current mouse position
-    var mousePosPhysical: dvui.Point.Physical = .{};
-    var mousePosData: dvui.Point = .{};
-    for (dvui.events()) |*e| {
-        // using eventMatch means we will only get the mouse position if it is
-        // inside scrollContainer, and not in a floating subwindow above or
-        // captured by another widget
-        if (!dvui.eventMatchSimple(e, scrollContainer.data())) {
-            continue;
-        }
+    // var mousePosPhysical: dvui.Point.Physical = .{};
+    // var mousePosData: dvui.Point = .{};
+    // for (dvui.events()) |*e| {
+    //     // using eventMatch means we will only get the mouse position if it is
+    //     // inside scrollContainer, and not in a floating subwindow above or
+    //     // captured by another widget
+    //     if (!dvui.eventMatchSimple(e, scrollContainer.data())) {
+    //         continue;
+    //     }
 
-        if (e.evt == .mouse and e.evt.mouse.action == .position) {
-            mousePosPhysical = e.evt.mouse.p;
-            mousePosData = dataRectScale.pointFromPhysical(mousePosPhysical);
-        }
-    }
+    //     if (e.evt == .mouse and e.evt.mouse.action == .position) {
+    //         mousePosPhysical = e.evt.mouse.p;
+    //         mousePosData = dataRectScale.pointFromPhysical(mousePosPhysical);
+    //     }
+    // }
 
     // keep record of bounding box
     var mbbox: ?Rect.Physical = null;

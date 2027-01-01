@@ -1,7 +1,7 @@
 const dvui = @import("dvui");
 const std = @import("std");
-const Memory = @import("python.zig").Python;
-const dvui_frame = @import("frame.zig").dvui_frame;
+const Python = @import("python.zig").Python;
+const frame = @import("frame.zig").frame;
 const theme = @import("theme.zig");
 
 const RaylibBackend = @import("raylib-backend");
@@ -10,15 +10,15 @@ comptime {
     std.debug.assert(@hasDecl(RaylibBackend, "RaylibBackend"));
 }
 
-pub fn app(io: std.Io, gpa: std.mem.Allocator, mem: *Memory) !void {
+pub fn app(io: std.Io, allocator: std.mem.Allocator, py: *Python) !void {
     if (@import("builtin").os.tag == .windows) { // optional
         dvui.Backend.Common.windowsAttachConsole() catch {};
     }
-    RaylibBackend.enableRaylibLogging();
+    // RaylibBackend.enableRaylibLogging();
 
     var backend = try RaylibBackend.initWindow(.{
         .io = io,
-        .gpa = gpa,
+        .gpa = allocator,
         .size = .{ .w = 800.0, .h = 600.0 },
         .vsync = true,
         .title = "Zeus",
@@ -26,15 +26,18 @@ pub fn app(io: std.Io, gpa: std.mem.Allocator, mem: *Memory) !void {
     defer backend.deinit();
     // backend.log_events = true;
 
-    var win = try dvui.Window.init(@src(), gpa, backend.backend(), .{
-        .theme = theme.dark,
-    });
+    var win = try dvui.Window.init(
+        @src(),
+        allocator,
+        backend.backend(),
+        .{ .theme = theme.dark },
+    );
     defer win.deinit();
 
-    try main_loop(&backend, &win, mem, gpa);
+    try main_loop(&backend, &win, py);
 }
 
-fn main_loop(backend: *RaylibBackend, win: *dvui.Window, mem: *Memory, _: std.mem.Allocator) !void {
+fn main_loop(backend: *RaylibBackend, win: *dvui.Window, py: *Python) !void {
     main_loop: while (true) {
         raylib.BeginDrawing();
 
@@ -56,13 +59,12 @@ fn main_loop(backend: *RaylibBackend, win: *dvui.Window, mem: *Memory, _: std.me
         // the previous frame's render
         backend.clear();
 
-        const keep_running = dvui_frame(mem);
+        const keep_running = frame(py);
         if (!keep_running) break :main_loop;
 
         // marks end of dvui frame, don't call dvui functions after this
         // - sends all dvui stuff to backend for rendering, must be called before renderPresent()
         const end_micros = try win.end(.{});
-        // _ = end_micros;
 
         // cursor management
         backend.setCursor(win.cursorRequested());

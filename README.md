@@ -103,18 +103,21 @@ zeus logs.blob
 ### Window controls
 
 ```
-?           -- help menu
-q           -- quit application
-v           -- switch between vertical and horizontal layout
-k           -- kill python kernel + restart
-r           -- reset the memory of arena
-l           -- lock the output output pane
-e           -- interrupt python interpreter (SIGINT)
-w           -- toggle selection widgets
-s           -- toggle stdout pane
-t           -- focus stdout pane
-mousewheel  -- zoom images
-escape      -- quit application
+/                  -- this menu
+q                  -- quit application
+v                  -- switch between vertical and horizontal layout
+k                  -- kill python kernel + restart
+r                  -- reset the memory of arena
+l                  -- lock the output output pane
+e                  -- interrupt python interpreter (SIGINT)
+w                  -- toggle selection widgets
+s                  -- toggle stdout pane
+t                  -- focus stdout pane
+=                  -- increase font 
+-                  -- decrease font 
+mousewheel         -- zoom images/scroll tables
+ctrl + mousewheel  -- zoom tables
+escape             -- quit application
 ```
 
 ## Installation

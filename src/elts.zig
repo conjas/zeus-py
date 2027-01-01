@@ -31,17 +31,20 @@ pub fn inc() void {
     reload = true;
 }
 
+// global scale
+pub var scale: f32 = 1;
+
 // index of the currently selected element
 pub var channel_idx: usize = 0;
 // max id value for the current channel
 pub var max_idx: usize = 0;
 pub var tab_counter: usize = 0;
 pub var tab_lock = false;
-pub fn tab_bar(py: *Python) void {
+pub fn tabBar(py: *Python) void {
     var tbox = dvui.box(@src(), .{}, .{
         .border = .all(0),
         .expand = .both,
-        .padding = .{ .x = 20, .w = 20 },
+        .padding = .{ .x = 20 * @min(scale, 1), .w = 20 * @min(scale, 1) },
         .style = .window,
     });
     defer tbox.deinit();
@@ -66,12 +69,12 @@ pub fn tab_bar(py: *Python) void {
                 }, .{
                     .color_fill = if (i == tab_counter) theme.accent.lighten(-40) else dvui.Color.gray.lighten(-30),
                     .color_text = if (i == tab_counter) theme.err else dvui.Color.white,
-                    .font = dvui.themeGet().font_body.larger(2),
+                    .font = dvui.themeGet().font_body.larger(2 * scale),
                     .expand = .horizontal,
                 })) {
-                    tables.p = .{ .x = 0, .y = 0 };
                     tables.start_row_idx = 0;
                     tables.start_row_idx = 0;
+                    scroll_lock = true;
                     tab_counter = i;
                     channel_idx = channel_length - 1;
                     max_idx = channel_length;
@@ -130,9 +133,11 @@ pub fn stdout(py: *Python, size: dvui.Rect.Natural, evts: []dvui.Event) void {
                         switch (me.action) {
                             .wheel_y => |we| {
                                 if (we > 0) {
-                                    font_size += 2;
+                                    // font_size += 2;
+                                    if (scale < 3) scale *= @exp(@log(1.001) * we);
                                 } else if (we < 0) {
-                                    font_size -= 2;
+                                    // font_size -= 2;
+                                    if (scale > 0.05) scale *= @exp(@log(1.001) * we);
                                 }
                             },
                             else => {},
@@ -159,9 +164,9 @@ pub fn stdout(py: *Python, size: dvui.Rect.Natural, evts: []dvui.Event) void {
                         textStream(py, 0) catch {};
                     }
                     dragSep(&offset_plot_view, .horizontal);
-                    var dbox = stylebox();
+                    var dbox = styleBox();
                     defer dbox.deinit();
-                    tables.simple_plot(t.data[col_idx].items);
+                    plots.simplePlot(t.data[col_idx].items);
                 },
                 else => {
                     textStream(py, 0) catch {};
@@ -258,7 +263,7 @@ fn drag(box: *dvui.WidgetData, evts: []dvui.Event, handle: *DragHandle, dir: dvu
 var widget_handle: DragHandle = .{ .val = 0 };
 
 /// box widget primitive, used for split layout
-fn splitbox(box: *dvui.BoxWidget) *dvui.BoxWidget {
+fn splitBox(box: *dvui.BoxWidget) *dvui.BoxWidget {
     const h = if (direction == .horizontal) box.data().rect.h else widget_handle.val;
     const w = if (direction == .horizontal) widget_handle.val else box.data().rect.w;
     return dvui.box(@src(), .{}, .{
@@ -269,7 +274,7 @@ fn splitbox(box: *dvui.BoxWidget) *dvui.BoxWidget {
     });
 }
 
-pub fn reset_layout(size: dvui.Rect.Natural) void {
+pub fn resetLayout(size: dvui.Rect.Natural) void {
     if (direction == .horizontal) {
         widget_handle.val = size.w * 0.5;
     } else {
@@ -279,7 +284,7 @@ pub fn reset_layout(size: dvui.Rect.Natural) void {
 }
 
 /// box widget primitive
-fn stylebox() *dvui.BoxWidget {
+fn styleBox() *dvui.BoxWidget {
     return dvui.box(@src(), .{}, .{
         .expand = .both,
         .margin = .all(5),
@@ -287,19 +292,20 @@ fn stylebox() *dvui.BoxWidget {
         .corner_radius = .all(5),
     });
 }
-fn outerbox() *dvui.BoxWidget {
+fn outerBox() *dvui.BoxWidget {
     const size = dvui.windowRectScale().r;
     const h = if (direction == .vertical) size.h else size.h - offset_stdout.val;
     const w = if (direction == .vertical) size.w - offset_stdout.val else size.w;
+    const m = 12 * @min(scale, 1);
     return dvui.box(@src(), .{ .dir = direction }, .{
         .max_size_content = .{ .h = h, .w = w },
         .min_size_content = .{ .h = h, .w = w },
         // .expand = .both,
-        .margin = .{ .h = 12, .w = 12, .x = 12 },
+        .margin = .{ .h = m, .w = m, .x = m },
         .corner_radius = .all(7),
         .padding = .all(6),
         .color_border = dark.focus,
-        .border = .{ .x = 3, .h = 3, .w = 3, .y = 3 },
+        .border = .all(3 * @min(scale, 1)),
     });
 }
 
@@ -319,7 +325,7 @@ pub fn pyWidget(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
     }
 
     if (tab_counter > 0) {
-        const box = outerbox();
+        const box = outerBox();
         defer box.deinit();
         {
             py.lock() catch {};
@@ -329,13 +335,13 @@ pub fn pyWidget(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
                     if (t.data[0].items.len > 0) {
                         const shape: [2]usize = .{ t.data[0].items.len, t.header.len };
                         {
-                            const bbox = splitbox(box);
+                            const bbox = splitBox(box);
                             defer bbox.deinit();
                             tables.table(.{ .table = .{ .body = t.data, .title = t.header, .shape = shape } });
                         }
                         dragSep(&widget_handle, direction);
                         {
-                            const bbox = stylebox();
+                            const bbox = styleBox();
                             defer bbox.deinit();
                             if (selector_flag) {
                                 tables.selector(t.header, &col_idx);
@@ -348,13 +354,13 @@ pub fn pyWidget(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
                 .df => |dF| {
                     const df = dF.items[channel_idx];
                     {
-                        const bbox = splitbox(box);
+                        const bbox = splitBox(box);
                         defer bbox.deinit();
                         tables.table(.{ .df = .{ .head = df.title, .body = df.body, .shape = df.shape } });
                     }
                     dragSep(&widget_handle, direction);
                     {
-                        const bbox = stylebox();
+                        const bbox = styleBox();
                         defer bbox.deinit();
                         plots.selector(df.shape);
                     }
@@ -366,13 +372,13 @@ pub fn pyWidget(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
                     const a = channel.items[channel_idx];
                     const shape = [2]usize{ a.nrows, a.ncols };
                     {
-                        const bbox = splitbox(box);
+                        const bbox = splitBox(box);
                         defer bbox.deinit();
                         tables.table(.{ .array = .{ .data = a.data, .shape = shape } });
                     }
                     dragSep(&widget_handle, direction);
                     {
-                        const bbox = stylebox();
+                        const bbox = styleBox();
                         defer bbox.deinit();
                         plots.selector(shape);
                     }
@@ -381,13 +387,13 @@ pub fn pyWidget(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
                     const v = vid.items[channel_idx];
                     const img = v.frame(frame_idx);
                     {
-                        const bbox = splitbox(box);
+                        const bbox = splitBox(box);
                         defer bbox.deinit();
                         scroller.scrollCanvas(py._io(), img);
                     }
                     dragSep(&widget_handle, direction);
                     {
-                        const bbox = stylebox();
+                        const bbox = styleBox();
                         defer bbox.deinit();
                         var xaxis, var yaxis = v.axes();
                         const plt = dvui.plot(
@@ -442,13 +448,13 @@ fn image(py: *Python) void {
             return;
         }
         {
-            const bbox = splitbox(box);
+            const bbox = splitBox(box);
             defer bbox.deinit();
             scroller.scrollCanvas(py._io(), img);
         }
         dragSep(&widget_handle, direction);
         {
-            const bbox = stylebox();
+            const bbox = styleBox();
             defer bbox.deinit();
             tables.selector(heads, &channel_idx);
         }
@@ -456,7 +462,7 @@ fn image(py: *Python) void {
 }
 
 var len: usize = 0;
-const custom_font = dvui.Font.find(.{ .family = "cfont", .size = 12 });
+// const custom_font = dvui.Font.find(.{ .family = "font", .size = 12 });
 var font_size: f32 = 6;
 pub var scroll_lock: bool = true;
 var bf: [300]u8 = undefined;
@@ -464,10 +470,10 @@ var b: []u8 = undefined;
 pub fn textStream(py: *Python, c: usize) !void {
     var scroll = dvui.scrollArea(@src(), .{}, .{
         .expand = .horizontal,
-        .margin = .{ .x = 12, .y = 12, .w = 12 },
+        .margin = .{ .x = 12 * @min(scale, 1), .y = 12 * @min(scale, 1), .w = 12 * @min(scale, 1) },
         .border = .all(0),
-        .padding = .all(8),
-        .corner_radius = .all(7),
+        .padding = .all(8 * @min(scale, 1)),
+        .corner_radius = .all(7 * @min(scale, 1)),
         .color_border = dark.focus,
         .background = false,
     });
@@ -484,21 +490,21 @@ pub fn textStream(py: *Python, c: usize) !void {
 
     if (c < py.channels.items.len) {
         const b1, const b2 = py.channels.items[c].txt.slices();
-        tl.addText(b1, .{ .font = dvui.themeGet().font_body.larger(font_size), .color_text = dvui.Color.gray.lighten(20) });
-        tl.addText(b2, .{ .font = dvui.themeGet().font_body.larger(font_size) });
+        tl.addText(b1, .{ .font = dvui.themeGet().font_body.larger(font_size * scale), .color_text = dvui.Color.gray.lighten(20) });
+        tl.addText(b2, .{ .font = dvui.themeGet().font_body.larger(font_size * scale) });
         const buf = py.time();
-        if (buf.len > 0) tl.addText(buf, .{ .gravity_y = 1, .font = dvui.themeGet().font_body.larger(font_size) });
+        if (buf.len > 0) tl.addText(buf, .{ .gravity_y = 1, .font = dvui.themeGet().font_body.larger(font_size * scale) });
 
         if (scroll_lock) {
             scroll.si.scrollToFraction(.vertical, 1);
-            py.refresh();
+            // py.refresh();
             scroll_lock = false;
         }
-        if (py.channels.items[c].txt.head != len) {
-            len = py.channels.items[c].txt.head;
-            scroll_lock = true;
-            py.refresh();
-        }
+        // if (py.channels.items[c].txt.head != len) {
+        //     len = py.channels.items[c].txt.head;
+        //     scroll_lock = true;
+        //     py.refresh();
+        // }
     }
 }
 
@@ -526,7 +532,7 @@ fn gltf(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
     });
     defer box.deinit();
     if (selector_flag) {
-        const bbox = splitbox(box);
+        const bbox = splitBox(box);
         defer bbox.deinit();
         const rs = if (selector_flag) bbox.data().contentRectScale() else box.data().contentRectScale();
         const r = rs.r.scale(1 / rs.s, dvui.Rect.Physical);
@@ -552,7 +558,7 @@ fn gltf(py: *Python, evts: []dvui.Event, size: dvui.Rect.Natural) void {
     }
     dragSep(&widget_handle, direction);
     {
-        const bbox = stylebox();
+        const bbox = styleBox();
         defer bbox.deinit();
         const heads = py.channels.items[tab_counter].mesh.items(.meta);
         tables.selector(heads, &channel_idx);

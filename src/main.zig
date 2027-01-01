@@ -2,14 +2,26 @@ const std = @import("std");
 const app = @import("app.zig").app;
 const Python = @import("python.zig").Python;
 
+pub fn main(init: std.process.Init) !void {
+    const raw_args = try init.minimal.args.toSlice(init.gpa);
+    var parser: Parser = .{};
+    const variant: Variants = parser.parse(raw_args) catch std.process.fatal(msg, .{});
+    init.gpa.free(raw_args);
+    var py: Python = try .init(variant, parser.default, init.arena, init.io);
+    defer py.deinit();
+    try py.run();
+    try app(init.io, init.gpa, &py);
+}
+
 const str = []const u8;
-pub const Vars = union(enum) {
+pub const Variants = union(enum) {
     listen: struct { port: u16 },
     script: struct { file: str },
     blob: struct { file: str },
     stdin,
     package,
     emit,
+    debug,
 };
 
 pub const Default = struct {
@@ -19,73 +31,67 @@ pub const Default = struct {
     uv: bool = false,
 };
 
-pub const std_options: std.Options = .{
-    .log_level = .warn,
-};
-
-pub fn main(init: std.process.Init) !void {
-    const raw_args = try init.minimal.args.toSlice(init.gpa);
-    defer init.gpa.free(raw_args);
-    var p: Parser = .{};
-    const v: Vars = if (raw_args.len < 2)
-        .{ .listen = .{ .port = 3213 } }
-    else
-        p.parse(raw_args) catch std.process.fatal(msg, .{});
-
-    var mem: Python = try .init(v, p.s, init.arena, init.io);
-    defer mem.deinit();
-    if (p.s.stdout or v == .package) return;
-    try mem.run();
-    try app(init.io, init.gpa, &mem);
-}
+// pub const std_options: std.Options = .{
+//     .log_level = .warn,
+// };
 
 const Parser = struct {
-    s: Default = .{},
+    default: Default = .{},
+
+    const args = enum {
+        stdout,
+        uv,
+        help,
+        h,
+        debug,
+        port,
+        stdin,
+        emit,
+        package,
+    };
 
     const E = error{ UnkownArgs, Help };
 
-    fn parse(self: *Parser, raw_args: []const str) !Vars {
+    fn parse(self: *Parser, raw_args: []const str) !Variants {
         var i: usize = 1;
         while (i < raw_args.len) : (i += 1) {
             const a = raw_args[i];
-            // std.log.debug("a {s}", .{a});
-            if (a[0] == '-') {
-                if (std.mem.eql(u8, a, "--stdout")) {
-                    self.s.stdout = true;
-                } else if (std.mem.eql(u8, a, "--uv")) {
-                    self.s.uv = true;
-                } else if (std.mem.eql(u8, a, "--no-uv")) {
-                    self.s.uv = false;
-                } else if (std.mem.eql(u8, a, "--debug")) {
-                    self.s.debug = true;
-                } else if (std.mem.eql(u8, a, "--help")) {
-                    return E.Help;
-                } else if (std.mem.eql(u8, a, "-h")) {
-                    return E.UnkownArgs;
-                } else if (std.mem.eql(u8, a, "--port")) {
-                    if (i + 1 < raw_args.len) {
-                        return .{ .listen = .{ .port = try std.fmt.parseInt(u16, raw_args[i + 1], 10) } };
-                    } else return E.UnkownArgs;
-                    self.s.stdout = true;
-                } else if (std.mem.eql(u8, a, "--stdin")) {
-                    return .stdin;
-                } else if (std.mem.eql(u8, a, "--emit")) {
-                    return .emit;
-                } else if (std.mem.eql(u8, a, "--package")) {
-                    if (i + 1 < raw_args.len) {
-                        self.s.args = raw_args[i + 1 ..];
-                    }
-                    return .package;
-                } else return E.UnkownArgs;
-            } else {
-                if (std.mem.endsWith(u8, a, ".py")) {
-                    if (i + 1 < raw_args.len) {
-                        self.s.args = raw_args[i + 1 ..];
-                    }
-                    return .{ .script = .{ .file = a } };
-                } else {
-                    return .{ .blob = .{ .file = a } };
+            if (std.mem.eql(u8, a, "--no-uv")) {
+                self.default.uv = false;
+                continue;
+            }
+            if (std.meta.stringToEnum(args, std.mem.trim(u8, a, "-"))) |arg| {
+                switch (arg) {
+                    .stdout => self.default.stdout = true,
+                    .h => return E.Help,
+                    .help => return E.Help,
+                    .uv => self.default.uv = true,
+                    .stdin => return .stdin,
+                    .emit => return .emit,
+                    .debug => self.default.debug = true,
+                    // .debug => return .debug,
+                    .port => {
+                        if (i + 1 < raw_args.len) {
+                            return .{
+                                .listen = .{ .port = try std.fmt.parseInt(u16, raw_args[i + 1], 10) },
+                            };
+                        } else return E.UnkownArgs;
+                        self.default.stdout = true;
+                    },
+                    .package => {
+                        if (i + 1 < raw_args.len) {
+                            self.default.args = raw_args[i + 1 ..];
+                        }
+                        return .package;
+                    },
                 }
+            } else if (std.mem.endsWith(u8, a, ".py")) {
+                if (i + 1 < raw_args.len) {
+                    self.default.args = raw_args[i + 1 ..];
+                }
+                return .{ .script = .{ .file = a } };
+            } else {
+                return .{ .blob = .{ .file = a } };
             }
         }
         return .{ .listen = .{ .port = 3213 } };

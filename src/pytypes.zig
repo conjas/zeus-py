@@ -47,7 +47,7 @@ pub const Video = struct {
     miny: f64,
     maxy: f64,
 
-    pub fn from_stream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Video {
+    pub fn fromStream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Video {
         var shape: [5]u64 = undefined;
         try stream.readSliceEndian(u64, &shape, .little);
         const f, const q, const n, const w, const h = shape;
@@ -155,7 +155,7 @@ pub const Blob = struct {
     bytes: []u8,
     meta: []u8,
 
-    pub fn from_stream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Blob {
+    pub fn fromStream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Blob {
         const meta_size = try stream.takeInt(usize, .little);
         const data_size = try stream.takeInt(usize, .little);
         const meta = try stream.readAlloc(allocator, meta_size);
@@ -171,7 +171,7 @@ pub const Panda = struct {
     body: [][]const u8,
     const Self = @This();
 
-    pub fn from_stream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Self {
+    pub fn fromStream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Self {
         var shape: [2]u64 = undefined;
         try stream.readSliceEndian(u64, &shape, .little);
         const size = try stream.takeInt(u64, .little);
@@ -210,7 +210,7 @@ pub const Matrix = struct {
     nrows: u64,
     ncols: u64,
 
-    pub fn from_stream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Matrix {
+    pub fn fromStream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Matrix {
         var shape: [2]u64 = undefined;
         try stream.readSliceEndian(u64, &shape, .little);
         const nrows = shape[0];
@@ -224,7 +224,7 @@ pub const Mesh = struct {
     data: []align(4) u8,
     meta: []u8,
 
-    pub fn from_stream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Mesh {
+    pub fn fromStream(stream: *std.Io.Reader, allocator: std.mem.Allocator) !Mesh {
         const sizemeta = try stream.takeInt(u64, .little);
         const size = try stream.takeInt(u64, .little);
         const meta = try stream.readAlloc(allocator, sizemeta);
@@ -242,7 +242,7 @@ pub const Text = struct {
 
     const Self = @This();
 
-    pub fn from_stream(self: *Self, stream: *std.Io.Reader, _: std.mem.Allocator) !void {
+    pub fn fromStream(self: *Self, stream: *std.Io.Reader, _: std.mem.Allocator) !void {
         const size = try stream.takeInt(u64, .little);
         // if (self.head > 0) std.log.debug("buffer at head {d}", .{self.buffer[self.head - 1]});
         if (self.head > 0 and (self.buffer[self.head - 1] == '\r' or try stream.peekByte() == '\r')) {
@@ -253,8 +253,8 @@ pub const Text = struct {
         const headroom = self.buffer.len - self.head;
         if (size < headroom) {
             @branchHint(.likely);
-            // const msg = try stream.peek(size);
-            // std.log.debug("message {s}", .{msg});
+            const msg = try stream.peek(size);
+            std.log.debug("message {s}", .{msg});
             try stream.readSliceAll(self.buffer[self.head .. self.head + size]);
             self.head += size;
         } else {
